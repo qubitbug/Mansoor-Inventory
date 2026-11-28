@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mansoor Shoes">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+  <title>Mansoor Shoes - Orders & Khata</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* iOS notch padding support */
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea {
+      user-select: text;
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-hide {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans pb-24">
+
+  <!-- TOP HEADER -->
+  <header class="bg-indigo-600 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center p-1.5 shadow-inner backdrop-blur-sm border border-white/20">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+          </svg>
+        </div>
+        <div>
+          <h1 id="headerStoreName" class="font-bold text-lg leading-tight tracking-wide">Mansoor Shoes</h1>
+          <p class="text-xs text-indigo-100/90 font-medium flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Orders & Payment Khata
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button id="calcToggleBtn" title="Calculator" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- QUICK CALCULATOR OVERLAY / MODAL (FLOATING) -->
+  <div id="quickCalcModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xs w-full p-4 border border-slate-100">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <span class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+          </svg> Counter Calculator
+        </span>
+        <button id="closeCalcBtn" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <div class="mt-3">
+        <div id="calcScreen" class="w-full bg-slate-900 text-emerald-400 font-mono text-2xl p-3 rounded-xl text-right mb-3 overflow-x-auto shadow-inner">0</div>
+        <div class="grid grid-cols-4 gap-2 text-base font-semibold">
+          <button class="calc-btn p-3 bg-rose-50 text-rose-600 rounded-xl active:bg-rose-100" data-val="C">C</button>
+          <button class="calc-btn p-3 bg-slate-100 text-slate-700 rounded-xl active:bg-slate-200" data-val="/">÷</button>
+          <button class="calc-btn p-3 bg-slate-100 text-slate-700 rounded-xl active:bg-slate-200" data-val="*">×</button>
+          <button class="calc-btn p-3 bg-slate-100 text-slate-700 rounded-xl active:bg-slate-200" data-val="-">−</button>
+          
+          <button class="calc-btn p-3 bg-slate-50 text-slate-800 rounded-xl active:bg-slate-200" data-val="7">7</button>
+          <button class="calc-btn p-3 bg-slate-50 text-slate-800 rounded-xl active:bg-slate-200" data-val="8">8</button>
+          <button class="calc-btn p-3 bg-slate-50 text-slate-800 rounded-xl active:bg-slate-200" data-val="9">9</button>
+          <button class="calc-btn p-3 bg-slate-100 text-slate-700 rounded-xl active:bg-slate-200" data-val="+">+</button>
+          
+          <button class="calc-btn p-3 bg-slate-50 text-slate-800 rounded-xl active:bg-slate-200" data-val="4">4</button>
+          <button class="calc-btn p-3 bg-slate-50 text-slate-800 rounded-xl active:bg-slate-200" data-val="5">5</button>
+          <button class="calc-btn p-3 bg-slate-50 text-slate-800 rounded-xl active:bg-slate-200" data-val="6">6</button>
+          <button class="calc-btn row-span-2 p-3 bg-indigo-600 text-white rounded-xl active:bg-indigo-700 flex items-center justify-center text-xl" data-val="=">=</button>
+          
+          <button class="calc-btn p-3 bg-slate-50 text-slate-800 rounded-xl active:bg-slate-200" data-val="1">1</button>
+          <button class="calc-btn p-3 bg-slate-50 text-slate-800 rounded-xl active:bg-slate-200" data-val="2">2</button>
+          <button class="calc-btn p-3 bg-slate-50 text-slate-800 rounded-xl active:bg-slate-200" data-val="3">3</button>
+          
+          <button class="calc-btn col-span-2 p-3 bg-slate-50 text-slate-800 rounded-xl active:bg-slate-200" data-val="0">0</button>
+          <button class="calc-btn p-3 bg-slate-50 text-slate-800 rounded-xl active:bg-slate-200" data-val=".">.</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="max-w-2xl mx-auto w-full px-4 pt-4 flex-1">
+
+    <!-- ================= TAB 1: DASHBOARD ================= -->
+    <section id="tab-dashboard" class="tab-content space-y-4">
+      
+      <!-- Date Filter Pills -->
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Financial Overview</h2>
+        <div class="flex space-x-1 bg-slate-200/80 p-0.5 rounded-lg text-xs font-semibold">
+          <button class="dash-filter-btn px-2.5 py-1 rounded-md transition bg-white text-indigo-700 shadow-sm" data-period="today">Today</button>
+          <button class="dash-filter-btn px-2.5 py-1 rounded-md transition text-slate-600 hover:text-slate-900" data-period="week">Week</button>
+          <button class="dash-filter-btn px-2.5 py-1 rounded-md transition text-slate-600 hover:text-slate-900" data-period="month">Month</button>
+          <button class="dash-filter-btn px-2.5 py-1 rounded-md transition text-slate-600 hover:text-slate-900" data-period="all">All</button>
+        </div>
+      </div>
+
+      <!-- KEY STATS CARDS -->
+      <div class="grid grid-cols-2 gap-3">
+        <!-- Cash Collected -->
+        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl p-4 shadow-sm relative overflow-hidden">
+          <div class="relative z-10">
+            <span class="text-xs font-medium text-emerald-100 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg> Payment Collected
+            </span>
+            <div id="statCollected" class="text-2xl font-black mt-1 tracking-tight">Rs. 0</div>
+            <p id="statCollectedCount" class="text-[11px] text-emerald-100/90 mt-1">0 transactions</p>
+          </div>
+          <div class="absolute -right-2 -bottom-2 w-16 h-16 bg-white/10 rounded-full blur-sm pointer-events-none"></div>
+        </div>
+
+        <!-- Total Sales Billed -->
+        <div class="bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-2xl p-4 shadow-sm relative overflow-hidden">
+          <div class="relative z-10">
+            <span class="text-xs font-medium text-indigo-100 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+              </svg> Total Sales Billed
+            </span>
+            <div id="statSales" class="text-2xl font-black mt-1 tracking-tight">Rs. 0</div>
+            <p id="statSalesCount" class="text-[11px] text-indigo-100/90 mt-1">0 orders placed</p>
+          </div>
+          <div class="absolute -right-2 -bottom-2 w-16 h-16 bg-white/10 rounded-full blur-sm pointer-events-none"></div>
+        </div>
+      </div>
+
+      <!-- Outstanding Market Dues (Udhaar) Banner -->
+      <div class="bg-gradient-to-r from-rose-500 to-amber-500 text-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <span class="text-xs font-medium text-rose-100 flex items-center gap-1">
+            <svg class="w-4 h-4 text-rose-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg> Total Outstanding Dues (Market Udhaar)
+          </span>
+          <div id="statTotalDues" class="text-2xl font-extrabold mt-1">Rs. 0</div>
+          <p id="statDuesCustomerCount" class="text-[11px] text-rose-100 mt-0.5">0 customers with pending balance</p>
+        </div>
+        <button id="viewDuesShortcut" class="px-3 py-1.5 bg-white text-rose-600 font-bold text-xs rounded-xl shadow active:scale-95 transition">
+          View Khata
+        </button>
+      </div>
+
+      <!-- QUICK ACTIONS BAR -->
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button id="openNewOrderBtn" class="flex items-center justify-center gap-2 p-3.5 bg-indigo-600 text-white font-bold rounded-2xl shadow-sm hover:bg-indigo-700 active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+          </svg>
+          New Order / Sale
+        </button>
+        <button id="openNewNoteBtn" class="flex items-center justify-center gap-2 p-3.5 bg-white border border-slate-200 text-slate-700 font-bold rounded-2xl shadow-sm hover:bg-slate-50 active:scale-95 transition">
+          <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+          </svg>
+          Quick Note
+        </button>
+      </div>
+
+      <!-- RECENT ORDERS & TRANSACTIONS PREVIEW -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg> Recent Activity
+          </h3>
+          <button id="viewAllOrdersBtn" class="text-xs text-indigo-600 font-semibold hover:underline">See All</button>
+        </div>
+        <div id="recentActivityList" class="divide-y divide-slate-100 mt-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ================= TAB 2: ORDERS & KHATA ================= -->
+    <section id="tab-orders" class="tab-content hidden space-y-4">
+      
+      <!-- Search & Filters -->
+      <div class="space-y-2">
+        <div class="relative">
+          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input type="text" id="orderSearchInput" placeholder="Search customer name, phone, or shoes..." class="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
+        </div>
+
+        <!-- Filter tabs -->
+        <div class="flex space-x-1.5 overflow-x-auto scrollbar-hide py-1">
+          <button class="order-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm" data-filter="all">All Orders (<span id="countAll">0</span>)</button>
+          <button class="order-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-rose-50 text-rose-700 hover:bg-rose-100" data-filter="due">Pending Udhaar (<span id="countDue">0</span>)</button>
+          <button class="order-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-50 text-emerald-700 hover:bg-emerald-100" data-filter="paid">Fully Paid (<span id="countPaid">0</span>)</button>
+        </div>
+      </div>
+
+      <!-- Orders List -->
+      <div id="ordersList" class="space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: DAILY NOTES ================= -->
+    <section id="tab-notes" class="tab-content hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-slate-800 text-base">Store Notes & Reminders</h2>
+          <p class="text-xs text-slate-500">Supplier contacts, daily reminders, shop expenses</p>
+        </div>
+        <button id="addNoteInlineBtn" class="px-3.5 py-1.5 bg-indigo-600 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-indigo-700 active:scale-95 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+          </svg> Add Note
+        </button>
+      </div>
+
+      <!-- Notes List -->
+      <div id="notesList" class="space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: SETTINGS & BACKUP ================= -->
+    <section id="tab-settings" class="tab-content hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-4">
+        <h3 class="font-bold text-slate-800 text-sm border-b border-slate-100 pb-2">Store Configuration</h3>
+        
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Store / Shop Name</label>
+          <input type="text" id="settingStoreName" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Currency Symbol</label>
+          <select id="settingCurrency" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <option value="Rs.">Rs. (Pakistani / Indian Rupee)</option>
+            <option value="₹">₹ (INR)</option>
+            <option value="$">$ (USD)</option>
+            <option value="AED">AED (Dirham)</option>
+            <option value="SAR">SAR (Riyal)</option>
+            <option value="€">€ (EUR)</option>
+            <option value="£">£ (GBP)</option>
+          </select>
+        </div>
+
+        <button id="saveSettingsBtn" class="w-full py-2.5 bg-indigo-600 text-white text-sm font-bold rounded-xl active:scale-95 transition">
+          Save Settings
+        </button>
+      </div>
+
+      <!-- Backup and Restore -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+        <h3 class="font-bold text-slate-800 text-sm border-b border-slate-100 pb-2">Data Safety & Backup</h3>
+        <p class="text-xs text-slate-500">Keep your store records safe. Download a copy to your phone or send to your WhatsApp.</p>
+        
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="exportJsonBtn" class="p-2.5 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-200 active:scale-95 transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg> Download Backup
+          </button>
+          <label class="p-2.5 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-200 active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l4-4m0 0l4 4m-4-4v12"/>
+            </svg> Restore Backup
+            <input type="file" id="importJsonFile" accept=".json" class="hidden">
+          </label>
+        </div>
+
+        <button id="exportCsvBtn" class="w-full py-2 bg-emerald-50 text-emerald-700 font-bold text-xs rounded-xl hover:bg-emerald-100 active:scale-95 transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg> Export Orders to Excel / CSV
+        </button>
+      </div>
+
+      <!-- Quick Demo Data -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <h3 class="font-bold text-slate-800 text-sm mb-1">Demo / Test Data</h3>
+        <p class="text-xs text-slate-500 mb-3">Load sample shoe orders and notes to preview the app layout.</p>
+        <div class="flex gap-2">
+          <button id="loadDemoBtn" class="flex-1 py-2 bg-indigo-50 text-indigo-700 font-bold text-xs rounded-xl hover:bg-indigo-100 active:scale-95 transition">
+            Load Sample Data
+          </button>
+          <button id="clearAllBtn" class="py-2 px-4 bg-rose-50 text-rose-700 font-bold text-xs rounded-xl hover:bg-rose-100 active:scale-95 transition">
+            Reset Data
+          </button>
+        </div>
+      </div>
+
+      <!-- App Info -->
+      <div class="text-center text-xs text-slate-400 py-2">
+        <p>Mansoor Shoes Inventory & Khata • Offline PWA</p>
+        <p class="text-[10px] mt-0.5">Works on iPhone & Android with zero internet</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= BOTTOM NAVIGATION BAR ================= -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200">
+    <div class="max-w-2xl mx-auto px-4 flex items-center justify-around py-2">
+      <button class="nav-btn flex flex-col items-center text-indigo-600 transition" data-tab="tab-dashboard">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        </svg>
+        <span class="text-[11px] font-bold mt-0.5">Dashboard</span>
+      </button>
+
+      <button class="nav-btn flex flex-col items-center text-slate-400 hover:text-slate-600 transition" data-tab="tab-orders">
+        <div class="relative">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+          </svg>
+          <span id="navDueBadge" class="hidden absolute -top-1 -right-2 px-1.5 py-0.2 bg-rose-500 text-white text-[9px] font-bold rounded-full">0</span>
+        </div>
+        <span class="text-[11px] font-semibold mt-0.5">Orders & Khata</span>
+      </button>
+
+      <!-- Center Add Button -->
+      <button id="navAddBtn" class="-mt-5 bg-indigo-600 text-white p-3.5 rounded-full shadow-lg hover:bg-indigo-700 active:scale-95 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+        </svg>
+      </button>
+
+      <button class="nav-btn flex flex-col items-center text-slate-400 hover:text-slate-600 transition" data-tab="tab-notes">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+        </svg>
+        <span class="text-[11px] font-semibold mt-0.5">Notes</span>
+      </button>
+
+      <button class="nav-btn flex flex-col items-center text-slate-400 hover:text-slate-600 transition" data-tab="tab-settings">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        <span class="text-[11px] font-semibold mt-0.5">Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================= MODAL 1: NEW ORDER / KHATA ================= -->
+  <div id="newOrderModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+      <!-- Modal Header -->
+      <div class="p-4 bg-indigo-600 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">New Shoe Order & Payment</h3>
+          <p class="text-xs text-indigo-100">Record customer purchase and payment</p>
+        </div>
+        <button id="closeOrderModalBtn" class="text-white/80 hover:text-white text-2xl font-bold">&times;</button>
+      </div>
+
+      <!-- Modal Body -->
+      <form id="orderForm" class="p-4 space-y-3 overflow-y-auto flex-1">
+        
+        <!-- Customer Name & Phone -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Name *</label>
+            <input type="text" id="orderCustName" required placeholder="e.g. Tariq Khan" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Phone (WhatsApp)</label>
+            <input type="tel" id="orderCustPhone" placeholder="0300-1234567" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+
+        <!-- Shoe / Items description -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Shoe Details / Item Sold *</label>
+          <input type="text" id="orderItems" required placeholder="e.g. Leather Oxford Black (Size 42)" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <!-- Money fields -->
+        <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100 space-y-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Total Bill Amount (<span class="currencyLabel">Rs.</span>) *</label>
+            <input type="number" id="orderTotalAmount" required min="0" step="any" placeholder="0" class="w-full border border-slate-200 rounded-xl p-2.5 text-lg font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700">Amount Paid Now (<span class="currencyLabel">Rs.</span>)</label>
+              <!-- Quick presets -->
+              <div class="flex gap-1">
+                <button type="button" id="payAllBtn" class="text-[11px] px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded">Full Paid</button>
+                <button type="button" id="payZeroBtn" class="text-[11px] px-2 py-0.5 bg-rose-100 text-rose-800 font-bold rounded">Full Udhaar</button>
+              </div>
+            </div>
+            <input type="number" id="orderPaidAmount" min="0" step="any" placeholder="0" class="w-full border border-slate-200 rounded-xl p-2.5 text-lg font-bold text-emerald-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+          </div>
+
+          <!-- Auto calculated balance -->
+          <div class="flex items-center justify-between pt-1 border-t border-slate-200/80 text-xs font-bold">
+            <span class="text-slate-600">Remaining Due (Udhaar):</span>
+            <span id="orderDueDisplay" class="text-base text-rose-600">Rs. 0</span>
+          </div>
+        </div>
+
+        <!-- Payment Method & Date -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
+            <select id="orderPaymentMethod" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Cash">Cash</option>
+              <option value="Online / Bank">Online / Bank / EasyPaisa / JazzCash</option>
+              <option value="Card">Card</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+            <input type="date" id="orderDate" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Remarks / Note (Optional)</label>
+          <input type="text" id="orderNotes" placeholder="e.g. Promised to pay remaining by Friday" class="w-full border border-slate-200 rounded-xl p-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" class="w-full py-3 bg-indigo-600 text-white font-bold rounded-xl shadow-md hover:bg-indigo-700 active:scale-95 transition mt-2">
+          Save Order & Payment
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: COLLECT PAYMENT (REDUCE DUE) ================= -->
+  <div id="collectPayModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-100 space-y-3">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Collect Due Payment</h3>
+          <p id="collectCustomerName" class="text-xs text-indigo-600 font-semibold"></p>
+        </div>
+        <button id="closeCollectModalBtn" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+
+      <div class="bg-rose-50 p-3 rounded-xl border border-rose-100 text-center">
+        <span class="text-xs text-rose-600 font-semibold">Current Pending Balance:</span>
+        <div id="collectCurrentDue" class="text-xl font-extrabold text-rose-700 mt-0.5">Rs. 0</div>
+      </div>
+
+      <form id="collectPayForm" class="space-y-3">
+        <input type="hidden" id="collectOrderId">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Amount Receiving Now (<span class="currencyLabel">Rs.</span>)</label>
+          <input type="number" id="collectAmount" required min="1" step="any" placeholder="0" class="w-full border border-slate-200 rounded-xl p-2.5 text-lg font-bold text-emerald-600 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
+          <select id="collectMethod" class="w-full border border-slate-200 rounded-xl p-2 text-sm bg-white">
+            <option value="Cash">Cash</option>
+            <option value="Online / Bank">Online / Bank Transfer</option>
+            <option value="Card">Card</option>
+          </select>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-emerald-600 text-white font-bold text-sm rounded-xl hover:bg-emerald-700 active:scale-95 transition">
+          Confirm Payment Received
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 3: ADD NOTE ================= -->
+  <div id="noteModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-100 space-y-3">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <h3 class="font-bold text-slate-800 text-sm">Add Store Note</h3>
+        <button id="closeNoteModalBtn" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+
+      <form id="noteForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Category / Tag</label>
+          <select id="noteCategory" class="w-full border border-slate-200 rounded-xl p-2 text-xs bg-white">
+            <option value="General">📝 General Note</option>
+            <option value="Supplier">👟 Supplier / Factory Order</option>
+            <option value="Expense">💰 Shop Daily Expense</option>
+            <option value="Urgent">⚠️ Urgent Reminder</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Note Details</label>
+          <textarea id="noteText" required rows="4" placeholder="Write your note, reminder, or calculation here..." class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 text-white font-bold text-sm rounded-xl hover:bg-indigo-700 active:scale-95 transition">
+          Save Note
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP LOGIC -->
+  <script src="./app.js"></script>
+</body>
+</html>
