@@ -15,9 +15,9 @@ let dashPeriod = 'today';
 
 // --- Local Storage Keys ---
 const STORAGE_KEYS = {
-  ORDERS: 'mansoor_shoes_orders_v1',
-  NOTES: 'mansoor_shoes_notes_v1',
-  SETTINGS: 'mansoor_shoes_settings_v1'
+  ORDERS: 'mansoor_shoes_orders_v2',
+  NOTES: 'mansoor_shoes_notes_v2',
+  SETTINGS: 'mansoor_shoes_settings_v2'
 };
 
 // --- Initialization ---
@@ -48,11 +48,6 @@ function loadData() {
     if (savedOrders) orders = JSON.parse(savedOrders);
     if (savedNotes) notes = JSON.parse(savedNotes);
     if (savedSettings) settings = { ...settings, ...JSON.parse(savedSettings) };
-
-    // If completely first run and empty, add initial demo records so it's not a blank screen
-    if (!savedOrders && orders.length === 0) {
-      loadInitialDemoData();
-    }
   } catch (e) {
     console.error('Error loading data:', e);
   }
@@ -66,76 +61,6 @@ function saveData() {
   } catch (e) {
     console.error('Error saving data:', e);
   }
-}
-
-function loadInitialDemoData() {
-  const today = new Date().toISOString().split('T')[0];
-  const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-
-  orders = [
-    {
-      id: 'ord_' + Date.now() + '_1',
-      custName: 'Muhammad Bilal',
-      custPhone: '0301-7654321',
-      items: 'Pure Leather Casual Loafers (Size 41)',
-      total: 4800,
-      paid: 3000,
-      due: 1800,
-      method: 'Cash',
-      date: today,
-      notes: 'Customer will pay remaining Rs. 1800 on Friday',
-      payments: [
-        { date: today, amount: 3000, method: 'Cash' }
-      ]
-    },
-    {
-      id: 'ord_' + Date.now() + '_2',
-      custName: 'Usman Ali',
-      custPhone: '0321-9876543',
-      items: 'Nike Pegasus Running Shoes (Size 43)',
-      total: 7500,
-      paid: 7500,
-      due: 0,
-      method: 'Online / Bank',
-      date: today,
-      notes: 'Paid in full via Bank Transfer',
-      payments: [
-        { date: today, amount: 7500, method: 'Online / Bank' }
-      ]
-    },
-    {
-      id: 'ord_' + Date.now() + '_3',
-      custName: 'Zubair Sheikh',
-      custPhone: '0333-5551234',
-      items: 'Formal Oxford Black (Size 42)',
-      total: 5200,
-      paid: 2000,
-      due: 3200,
-      method: 'Cash',
-      date: yesterday,
-      notes: 'Due balance pending',
-      payments: [
-        { date: yesterday, amount: 2000, method: 'Cash' }
-      ]
-    }
-  ];
-
-  notes = [
-    {
-      id: 'nt_' + Date.now() + '_1',
-      category: 'Supplier',
-      text: 'Shoe Factory Karachi: Order 20 pairs of Size 42 & 43 black formal shoes next Monday.',
-      date: today
-    },
-    {
-      id: 'nt_' + Date.now() + '_2',
-      category: 'Expense',
-      text: 'Paid shop electricity bill Rs. 6,400 from counter cash.',
-      date: today
-    }
-  ];
-
-  saveData();
 }
 
 // --- Render Functions ---
@@ -677,14 +602,6 @@ function setupEventListeners() {
     a.download = `mansoor_shoes_orders_${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  });
-
-  // Load Demo Data Button
-  document.getElementById('loadDemoBtn').addEventListener('click', () => {
-    if (confirm('Load sample demo orders and notes?')) {
-      loadInitialDemoData();
-      renderApp();
-    }
   });
 
   // Clear All Button

@@ -2,3 +2,5 @@
 node_modules
 *.log
 create_icons.py
+
+.vercel
