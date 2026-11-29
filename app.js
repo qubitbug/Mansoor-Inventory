@@ -606,16 +606,6 @@ function setupEventListeners() {
     URL.revokeObjectURL(url);
   });
 
-  // Clear All Button
-  document.getElementById('clearAllBtn').addEventListener('click', () => {
-    if (confirm('Are you sure you want to delete ALL orders and notes? Make sure you have downloaded a backup first!')) {
-      orders = [];
-      notes = [];
-      saveData();
-      renderApp();
-    }
-  });
-
   // Setup Quick Calculator
   setupCalculator();
 }
