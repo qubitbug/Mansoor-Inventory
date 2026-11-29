@@ -12,6 +12,7 @@ let settings = {
 let activeTab = 'tab-dashboard';
 let activeOrderFilter = 'all';
 let dashPeriod = 'today';
+let deferredInstallPrompt = null;
 
 // --- Local Storage Keys ---
 const STORAGE_KEYS = {
@@ -422,6 +423,9 @@ function setupEventListeners() {
   document.getElementById('closeCollectModalBtn').addEventListener('click', () => closeCollectModal());
   document.getElementById('closeNoteModalBtn').addEventListener('click', () => closeNewNoteModal());
 
+  // Install App PWA handlers
+  setupInstallPrompt();
+
   // Order Form dynamic calculation
   const totalInput = document.getElementById('orderTotalAmount');
   const paidInput = document.getElementById('orderPaidAmount');
@@ -772,4 +776,77 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
+}
+
+// --- PWA INSTALL PROMPT CONTROLLER ---
+function setupInstallPrompt() {
+  const installBtn = document.getElementById('installAppBtn');
+  const banner = document.getElementById('installBanner');
+  const bannerBtn = document.getElementById('installBannerBtn');
+  const dismissBtn = document.getElementById('dismissInstallBanner');
+  const guideModal = document.getElementById('installGuideModal');
+  const closeGuideBtn = document.getElementById('closeInstallGuideBtn');
+  const gotItBtn = document.getElementById('gotItInstallBtn');
+
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+  if (isStandalone) {
+    if (installBtn) installBtn.classList.add('hidden');
+    if (banner) banner.classList.add('hidden');
+    return;
+  }
+
+  // Show install button in header and banner
+  if (installBtn) installBtn.classList.remove('hidden');
+  if (banner && !sessionStorage.getItem('dismiss_install_banner')) {
+    banner.classList.remove('hidden');
+  }
+
+  // Capture Chromium install prompt
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtn) installBtn.classList.remove('hidden');
+    if (banner && !sessionStorage.getItem('dismiss_install_banner')) {
+      banner.classList.remove('hidden');
+    }
+  });
+
+  function handleInstallClick() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.then((choice) => {
+        if (choice.outcome === 'accepted') {
+          if (banner) banner.classList.add('hidden');
+          if (installBtn) installBtn.classList.add('hidden');
+        }
+        deferredInstallPrompt = null;
+      });
+    } else {
+      // Show step-by-step modal for iOS / manual browsers
+      if (guideModal) guideModal.classList.remove('hidden');
+    }
+  }
+
+  if (installBtn) installBtn.addEventListener('click', handleInstallClick);
+  if (bannerBtn) bannerBtn.addEventListener('click', handleInstallClick);
+
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', () => {
+      if (banner) banner.classList.add('hidden');
+      sessionStorage.setItem('dismiss_install_banner', 'true');
+    });
+  }
+
+  if (closeGuideBtn) {
+    closeGuideBtn.addEventListener('click', () => {
+      if (guideModal) guideModal.classList.add('hidden');
+    });
+  }
+
+  if (gotItBtn) {
+    gotItBtn.addEventListener('click', () => {
+      if (guideModal) guideModal.classList.add('hidden');
+    });
+  }
 }
