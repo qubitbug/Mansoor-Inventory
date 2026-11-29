@@ -75,7 +75,6 @@ function renderApp() {
 function updateSettingsUI() {
   document.getElementById('headerStoreName').textContent = settings.storeName || 'Mansoor Shoes';
   document.getElementById('settingStoreName').value = settings.storeName || 'Mansoor Shoes';
-  document.getElementById('settingCurrency').value = settings.currency || 'Rs.';
 
   document.querySelectorAll('.currencyLabel').forEach(el => {
     el.textContent = settings.currency || 'Rs.';
@@ -536,7 +535,6 @@ function setupEventListeners() {
   // Settings Save
   document.getElementById('saveSettingsBtn').addEventListener('click', () => {
     settings.storeName = document.getElementById('settingStoreName').value.trim() || 'Mansoor Shoes';
-    settings.currency = document.getElementById('settingCurrency').value;
     saveData();
     renderApp();
     alert('Settings saved successfully!');
