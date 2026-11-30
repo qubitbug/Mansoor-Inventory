@@ -252,13 +252,6 @@ function renderDaySheet() {
               ${escapeHtml(o.custPhone)}
             </a>
           ` : ''}
-
-          <p class="text-xs text-indigo-700 font-semibold mt-1.5 flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
-            </svg>
-            ${escapeHtml(o.items)}
-          </p>
         </div>
 
         <div class="text-right">
@@ -337,8 +330,7 @@ function renderKhata() {
     if (searchVal) {
       const matchName = (o.custName || '').toLowerCase().includes(searchVal);
       const matchPhone = (o.custPhone || '').toLowerCase().includes(searchVal);
-      const matchItem = (o.items || '').toLowerCase().includes(searchVal);
-      return matchName || matchPhone || matchItem;
+      return matchName || matchPhone;
     }
     return true;
   });
@@ -380,7 +372,6 @@ function renderKhata() {
             </span>
           </div>
           ${o.custPhone ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(o.custPhone)}</p>` : ''}
-          <p class="text-xs text-indigo-700 font-semibold mt-1">👟 ${escapeHtml(o.items)}</p>
         </div>
         <div class="text-right">
           <p class="text-[10px] text-slate-400 font-medium">${escapeHtml(o.date)}</p>
@@ -587,7 +578,6 @@ function setupEventListeners() {
     e.preventDefault();
     const custName = document.getElementById('orderCustName').value.trim();
     const custPhone = document.getElementById('orderCustPhone').value.trim();
-    const items = document.getElementById('orderItems').value.trim();
     const total = parseFloat(document.getElementById('orderTotalAmount').value) || 0;
     const paid = parseFloat(document.getElementById('orderPaidAmount').value) || 0;
     const due = Math.max(0, total - paid);
@@ -599,7 +589,6 @@ function setupEventListeners() {
       id: 'ord_' + Date.now(),
       custName,
       custPhone,
-      items,
       total,
       paid,
       due,
@@ -725,13 +714,12 @@ function setupEventListeners() {
 
   // Export CSV
   document.getElementById('exportCsvBtn').addEventListener('click', () => {
-    let csv = 'Date,Customer Name,Phone,Shoe Items,Total Amount,Paid Amount,Remaining Due,Method,Notes\n';
+    let csv = 'Date,Customer Name,Phone,Total Amount,Paid Amount,Remaining Due,Method,Notes\n';
     orders.forEach(o => {
       const row = [
         `"${o.date || ''}"`,
         `"${(o.custName || '').replace(/"/g, '""')}"`,
         `"${(o.custPhone || '').replace(/"/g, '""')}"`,
-        `"${(o.items || '').replace(/"/g, '""')}"`,
         o.total || 0,
         o.paid || 0,
         o.due || 0,
@@ -778,7 +766,7 @@ window.openCollectModal = function(orderId) {
   if (!order) return;
 
   document.getElementById('collectOrderId').value = order.id;
-  document.getElementById('collectCustomerName').textContent = `${order.custName} (${order.items})`;
+  document.getElementById('collectCustomerName').textContent = order.custName;
   document.getElementById('collectCurrentDue').textContent = `Rs. ${Number(order.due).toLocaleString()}`;
   document.getElementById('collectAmount').value = order.due;
   document.getElementById('collectPayModal').classList.remove('hidden');
@@ -826,7 +814,6 @@ window.shareWhatsApp = function(orderId) {
   let msg = `*${store} - Bill Receipt*\n`;
   msg += `--------------------------------\n`;
   msg += `👤 *Customer:* ${order.custName}\n`;
-  msg += `👟 *Item:* ${order.items}\n`;
   msg += `📅 *Date:* ${order.date}\n`;
   msg += `💵 *Total Bill:* Rs. ${Number(order.total).toLocaleString()}\n`;
   msg += `✅ *Amount Paid:* Rs. ${Number(order.paid).toLocaleString()}\n`;
