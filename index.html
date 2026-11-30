@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#4f46e5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Mansoor Shoes">
+  <meta name="apple-mobile-web-app-title" content="Mansoor Diary">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="manifest" href="./manifest.json">
-  <title>Mansoor Shoes - Orders & Khata</title>
+  <title>Mansoor Shoes - Daily Diary & Khata</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -31,7 +31,6 @@
     }
   </script>
   <style>
-    /* iOS notch padding support */
     body {
       padding-top: env(safe-area-inset-top);
       padding-bottom: env(safe-area-inset-bottom);
@@ -58,13 +57,13 @@
       <div class="flex items-center space-x-3">
         <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center p-1.5 shadow-inner backdrop-blur-sm border border-white/20">
           <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
           </svg>
         </div>
         <div>
           <h1 id="headerStoreName" class="font-bold text-lg leading-tight tracking-wide">Mansoor Shoes</h1>
           <p class="text-xs text-indigo-100/90 font-medium flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Orders & Payment Khata
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Daily Diary & Khata
           </p>
         </div>
       </div>
@@ -84,7 +83,7 @@
     </div>
   </header>
 
-  <!-- QUICK CALCULATOR OVERLAY / MODAL (FLOATING) -->
+  <!-- QUICK CALCULATOR MODAL -->
   <div id="quickCalcModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-xs w-full p-4 border border-slate-100">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -125,171 +124,229 @@
   </div>
 
   <!-- MAIN APP CONTAINER -->
-  <main class="max-w-2xl mx-auto w-full px-4 pt-4 flex-1">
+  <main class="max-w-2xl mx-auto w-full px-4 pt-4 flex-1 space-y-4">
 
-    <!-- ================= TAB 1: DASHBOARD ================= -->
-    <section id="tab-dashboard" class="tab-content space-y-4">
-      
-      <!-- PWA INSTALL PROMPT BANNER -->
-      <div id="installBanner" class="hidden bg-gradient-to-r from-indigo-900 to-indigo-700 text-white p-3.5 rounded-2xl shadow-md flex items-center justify-between border border-indigo-500/30">
-        <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
-            <svg class="w-6 h-6 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18l4-4m-4 4l-4-4m4 4V6M4 20h16"/>
+    <!-- PWA INSTALL PROMPT BANNER -->
+    <div id="installBanner" class="hidden bg-gradient-to-r from-indigo-900 to-indigo-700 text-white p-3.5 rounded-2xl shadow-md flex items-center justify-between border border-indigo-500/30">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
+          <svg class="w-6 h-6 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18l4-4m-4 4l-4-4m4 4V6M4 20h16"/>
+          </svg>
+        </div>
+        <div>
+          <h4 class="font-bold text-xs text-white">Install App to Phone</h4>
+          <p class="text-[11px] text-indigo-200">Use full-screen with offline support</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-1.5">
+        <button id="installBannerBtn" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl shadow active:scale-95 transition">
+          Install
+        </button>
+        <button id="dismissInstallBanner" class="p-1 text-white/60 hover:text-white text-lg font-bold leading-none">&times;</button>
+      </div>
+    </div>
+
+    <!-- ================= TAB 1: CALENDAR DIARY (MAIN VIEW) ================= -->
+    <section id="tab-diary" class="tab-content space-y-4">
+
+      <!-- CALENDAR CARD -->
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+        
+        <!-- Month Navigator -->
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+          <button id="prevMonthBtn" class="p-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 active:scale-95 transition" title="Previous Month">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
             </svg>
-          </div>
-          <div>
-            <h4 class="font-bold text-xs text-white">Install App to Phone</h4>
-            <p class="text-[11px] text-indigo-200">Use full-screen with offline support</p>
-          </div>
-        </div>
-        <div class="flex items-center space-x-1.5">
-          <button id="installBannerBtn" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl shadow active:scale-95 transition">
-            Download
           </button>
-          <button id="dismissInstallBanner" class="p-1 text-white/60 hover:text-white text-lg font-bold leading-none">&times;</button>
+
+          <div class="text-center cursor-pointer" id="monthYearClick">
+            <h2 id="calendarMonthYear" class="font-bold text-slate-800 text-base">November 2026</h2>
+            <p class="text-[10px] text-indigo-600 font-semibold uppercase tracking-wider">Store Roznamcha</p>
+          </div>
+
+          <div class="flex items-center space-x-1">
+            <button id="todayBtn" class="px-2.5 py-1 text-xs font-bold text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 active:scale-95 transition">
+              Today
+            </button>
+            <button id="nextMonthBtn" class="p-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 active:scale-95 transition" title="Next Month">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Weekday Headers -->
+        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400">
+          <div>Mon</div>
+          <div>Tue</div>
+          <div>Wed</div>
+          <div>Thu</div>
+          <div>Fri</div>
+          <div>Sat</div>
+          <div class="text-rose-400">Sun</div>
+        </div>
+
+        <!-- Calendar Days Grid -->
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold">
+          <!-- Rendered dynamically by JS -->
+        </div>
+
+        <!-- Legend / Info -->
+        <div class="flex items-center justify-center gap-4 pt-2 border-t border-slate-100 text-[10px] text-slate-500 font-medium">
+          <span class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Fully Settled
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span> Pending Udhaar
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-indigo-600"></span> Selected Date
+          </span>
         </div>
       </div>
+
+      <!-- ================= SELECTED DAY DIARY SHEET ================= -->
+      <div id="dayDiarySheet" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-4">
+        
+        <!-- Day Sheet Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+              </span>
+              <h3 id="selectedDateTitle" class="font-extrabold text-slate-800 text-base">Transactions for Today</h3>
+            </div>
+            <p id="selectedDateSubtitle" class="text-xs text-slate-400 pl-8">0 transactions recorded</p>
+          </div>
+
+          <button id="addEntryForDateBtn" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span>+ Add Entry for Date</span>
+          </button>
+        </div>
+
+        <!-- Day Financial Summary Bar -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-slate-50 p-2.5 rounded-2xl border border-slate-100 text-center">
+            <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">Day Total</span>
+            <div id="dayTotalSales" class="font-extrabold text-slate-800 text-sm mt-0.5">Rs. 0</div>
+          </div>
+          <div class="bg-emerald-50 p-2.5 rounded-2xl border border-emerald-100 text-center">
+            <span class="text-[10px] font-semibold text-emerald-700 uppercase tracking-wider block">Cash Paid</span>
+            <div id="dayTotalPaid" class="font-extrabold text-emerald-700 text-sm mt-0.5">Rs. 0</div>
+          </div>
+          <div class="bg-rose-50 p-2.5 rounded-2xl border border-rose-100 text-center">
+            <span class="text-[10px] font-semibold text-rose-700 uppercase tracking-wider block">Day Udhaar</span>
+            <div id="dayTotalDue" class="font-extrabold text-rose-700 text-sm mt-0.5">Rs. 0</div>
+          </div>
+        </div>
+
+        <!-- Transactions List for Selected Date -->
+        <div id="dayTransactionsList" class="space-y-3 pt-1">
+          <!-- Rendered dynamically by JS -->
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ================= TAB 2: KHATA (ALL CUSTOMERS & DUES) ================= -->
+    <section id="tab-khata" class="tab-content hidden space-y-4">
       
-      <!-- Date Filter Pills -->
-      <div class="flex items-center justify-between">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Financial Overview</h2>
-        <div class="flex space-x-1 bg-slate-200/80 p-0.5 rounded-lg text-xs font-semibold">
-          <button class="dash-filter-btn px-2.5 py-1 rounded-md transition bg-white text-indigo-700 shadow-sm" data-period="today">Today</button>
-          <button class="dash-filter-btn px-2.5 py-1 rounded-md transition text-slate-600 hover:text-slate-900" data-period="week">Week</button>
-          <button class="dash-filter-btn px-2.5 py-1 rounded-md transition text-slate-600 hover:text-slate-900" data-period="month">Month</button>
-          <button class="dash-filter-btn px-2.5 py-1 rounded-md transition text-slate-600 hover:text-slate-900" data-period="all">All</button>
-        </div>
-      </div>
-
-      <!-- KEY STATS CARDS -->
-      <div class="grid grid-cols-2 gap-3">
-        <!-- Cash Collected -->
-        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl p-4 shadow-sm relative overflow-hidden">
-          <div class="relative z-10">
-            <span class="text-xs font-medium text-emerald-100 flex items-center gap-1">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-              </svg> Payment Collected
-            </span>
-            <div id="statCollected" class="text-2xl font-black mt-1 tracking-tight">Rs. 0</div>
-            <p id="statCollectedCount" class="text-[11px] text-emerald-100/90 mt-1">0 transactions</p>
-          </div>
-          <div class="absolute -right-2 -bottom-2 w-16 h-16 bg-white/10 rounded-full blur-sm pointer-events-none"></div>
-        </div>
-
-        <!-- Total Sales Billed -->
-        <div class="bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-2xl p-4 shadow-sm relative overflow-hidden">
-          <div class="relative z-10">
-            <span class="text-xs font-medium text-indigo-100 flex items-center gap-1">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-              </svg> Total Sales Billed
-            </span>
-            <div id="statSales" class="text-2xl font-black mt-1 tracking-tight">Rs. 0</div>
-            <p id="statSalesCount" class="text-[11px] text-indigo-100/90 mt-1">0 orders placed</p>
-          </div>
-          <div class="absolute -right-2 -bottom-2 w-16 h-16 bg-white/10 rounded-full blur-sm pointer-events-none"></div>
-        </div>
-      </div>
-
-      <!-- Outstanding Market Dues (Udhaar) Banner -->
+      <!-- Total Outstanding Market Dues Banner -->
       <div class="bg-gradient-to-r from-rose-500 to-amber-500 text-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
         <div>
           <span class="text-xs font-medium text-rose-100 flex items-center gap-1">
             <svg class="w-4 h-4 text-rose-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-            </svg> Total Outstanding Dues (Market Udhaar)
+            </svg> Total Outstanding Market Udhaar
           </span>
-          <div id="statTotalDues" class="text-2xl font-extrabold mt-1">Rs. 0</div>
-          <p id="statDuesCustomerCount" class="text-[11px] text-rose-100 mt-0.5">0 customers with pending balance</p>
-        </div>
-        <button id="viewDuesShortcut" class="px-3 py-1.5 bg-white text-rose-600 font-bold text-xs rounded-xl shadow active:scale-95 transition">
-          View Khata
-        </button>
-      </div>
-
-      <!-- QUICK ACTIONS BAR -->
-      <div class="grid grid-cols-2 gap-3 pt-1">
-        <button id="openNewOrderBtn" class="flex items-center justify-center gap-2 p-3.5 bg-indigo-600 text-white font-bold rounded-2xl shadow-sm hover:bg-indigo-700 active:scale-95 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-          </svg>
-          New Order / Sale
-        </button>
-        <button id="openNewNoteBtn" class="flex items-center justify-center gap-2 p-3.5 bg-white border border-slate-200 text-slate-700 font-bold rounded-2xl shadow-sm hover:bg-slate-50 active:scale-95 transition">
-          <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-          </svg>
-          Quick Note
-        </button>
-      </div>
-
-      <!-- RECENT ORDERS & TRANSACTIONS PREVIEW -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-          <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-            <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg> Recent Activity
-          </h3>
-          <button id="viewAllOrdersBtn" class="text-xs text-indigo-600 font-semibold hover:underline">See All</button>
-        </div>
-        <div id="recentActivityList" class="divide-y divide-slate-100 mt-2">
-          <!-- Populated by JS -->
+          <div id="khataTotalDues" class="text-2xl font-black mt-1">Rs. 0</div>
+          <p id="khataDuesCount" class="text-[11px] text-rose-100 mt-0.5">0 customer(s) with pending balance</p>
         </div>
       </div>
 
-    </section>
-
-    <!-- ================= TAB 2: ORDERS & KHATA ================= -->
-    <section id="tab-orders" class="tab-content hidden space-y-4">
-      
       <!-- Search & Filters -->
       <div class="space-y-2">
         <div class="relative">
           <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
           </svg>
-          <input type="text" id="orderSearchInput" placeholder="Search customer name, phone, or shoes..." class="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
+          <input type="text" id="khataSearchInput" placeholder="Search customer name, phone, or shoes..." class="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
         </div>
 
-        <!-- Filter tabs -->
         <div class="flex space-x-1.5 overflow-x-auto scrollbar-hide py-1">
-          <button class="order-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm" data-filter="all">All Orders (<span id="countAll">0</span>)</button>
-          <button class="order-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-rose-50 text-rose-700 hover:bg-rose-100" data-filter="due">Pending Udhaar (<span id="countDue">0</span>)</button>
-          <button class="order-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-50 text-emerald-700 hover:bg-emerald-100" data-filter="paid">Fully Paid (<span id="countPaid">0</span>)</button>
+          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm" data-filter="all">All Records (<span id="khataCountAll">0</span>)</button>
+          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-rose-50 text-rose-700 hover:bg-rose-100" data-filter="due">Pending Udhaar (<span id="khataCountDue">0</span>)</button>
+          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-50 text-emerald-700 hover:bg-emerald-100" data-filter="paid">Fully Paid (<span id="khataCountPaid">0</span>)</button>
         </div>
       </div>
 
-      <!-- Orders List -->
-      <div id="ordersList" class="space-y-3">
+      <!-- Khata Records List -->
+      <div id="khataRecordsList" class="space-y-3">
         <!-- Rendered by JS -->
       </div>
     </section>
 
-    <!-- ================= TAB 3: DAILY NOTES ================= -->
-    <section id="tab-notes" class="tab-content hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="font-bold text-slate-800 text-base">Store Notes & Reminders</h2>
-          <p class="text-xs text-slate-500">Supplier contacts, daily reminders, shop expenses</p>
+    <!-- ================= TAB 3: SUMMARY & DAILY NOTES ================= -->
+    <section id="tab-summary" class="tab-content hidden space-y-4">
+      
+      <!-- Month Overview Cards -->
+      <div class="space-y-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Monthly Business Summary</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl p-4 shadow-sm">
+            <span class="text-xs font-medium text-emerald-100 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg> Total Collections
+            </span>
+            <div id="summaryCollected" class="text-2xl font-black mt-1">Rs. 0</div>
+            <p id="summaryCollectedSub" class="text-[11px] text-emerald-100 mt-1">Collected across all days</p>
+          </div>
+
+          <div class="bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-2xl p-4 shadow-sm">
+            <span class="text-xs font-medium text-indigo-100 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+              </svg> Total Sales Billed
+            </span>
+            <div id="summarySales" class="text-2xl font-black mt-1">Rs. 0</div>
+            <p id="summarySalesSub" class="text-[11px] text-indigo-100 mt-1">0 total orders placed</p>
+          </div>
         </div>
-        <button id="addNoteInlineBtn" class="px-3.5 py-1.5 bg-indigo-600 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-indigo-700 active:scale-95 transition flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-          </svg> Add Note
-        </button>
       </div>
 
-      <!-- Notes List -->
-      <div id="notesList" class="space-y-3">
-        <!-- Rendered by JS -->
+      <!-- Daily Notes Section -->
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div>
+            <h4 class="font-bold text-slate-800 text-sm">Shop Diary Notes & Reminders</h4>
+            <p class="text-xs text-slate-400">Supplier contacts, factory orders, shop expenses</p>
+          </div>
+          <button id="addNoteBtn" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm active:scale-95 transition">
+            + Add Note
+          </button>
+        </div>
+        <div id="notesList" class="space-y-3">
+          <!-- Rendered by JS -->
+        </div>
       </div>
+
     </section>
 
     <!-- ================= TAB 4: SETTINGS & BACKUP ================= -->
     <section id="tab-settings" class="tab-content hidden space-y-4">
+      
+      <!-- Store Configuration -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-4">
         <h3 class="font-bold text-slate-800 text-sm border-b border-slate-100 pb-2">Store Configuration</h3>
         
@@ -331,7 +388,7 @@
 
       <!-- App Info -->
       <div class="text-center text-xs text-slate-400 py-2">
-        <p>Mansoor Shoes Inventory & Khata • Offline PWA</p>
+        <p>Mansoor Shoes Daily Diary & Khata • Offline PWA</p>
         <p class="text-[10px] mt-0.5">Works on iPhone & Android with zero internet</p>
       </div>
     </section>
@@ -341,14 +398,14 @@
   <!-- ================= BOTTOM NAVIGATION BAR ================= -->
   <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200">
     <div class="max-w-2xl mx-auto px-4 flex items-center justify-around py-2">
-      <button class="nav-btn flex flex-col items-center text-indigo-600 transition" data-tab="tab-dashboard">
+      <button class="nav-btn flex flex-col items-center text-indigo-600 transition" data-tab="tab-diary">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
         </svg>
-        <span class="text-[11px] font-bold mt-0.5">Dashboard</span>
+        <span class="text-[11px] font-bold mt-0.5">Diary</span>
       </button>
 
-      <button class="nav-btn flex flex-col items-center text-slate-400 hover:text-slate-600 transition" data-tab="tab-orders">
+      <button class="nav-btn flex flex-col items-center text-slate-400 hover:text-slate-600 transition" data-tab="tab-khata">
         <div class="relative">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
@@ -359,17 +416,17 @@
       </button>
 
       <!-- Center Add Button -->
-      <button id="navAddBtn" class="-mt-5 bg-indigo-600 text-white p-3.5 rounded-full shadow-lg hover:bg-indigo-700 active:scale-95 transition">
+      <button id="navAddBtn" class="-mt-5 bg-indigo-600 text-white p-3.5 rounded-full shadow-lg hover:bg-indigo-700 active:scale-95 transition" title="Add Transaction">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
         </svg>
       </button>
 
-      <button class="nav-btn flex flex-col items-center text-slate-400 hover:text-slate-600 transition" data-tab="tab-notes">
+      <button class="nav-btn flex flex-col items-center text-slate-400 hover:text-slate-600 transition" data-tab="tab-summary">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
         </svg>
-        <span class="text-[11px] font-semibold mt-0.5">Notes</span>
+        <span class="text-[11px] font-semibold mt-0.5">Summary</span>
       </button>
 
       <button class="nav-btn flex flex-col items-center text-slate-400 hover:text-slate-600 transition" data-tab="tab-settings">
@@ -382,13 +439,13 @@
     </div>
   </nav>
 
-  <!-- ================= MODAL 1: NEW ORDER / KHATA ================= -->
+  <!-- ================= MODAL 1: NEW TRANSACTION ================= -->
   <div id="newOrderModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
       <!-- Modal Header -->
       <div class="p-4 bg-indigo-600 text-white flex items-center justify-between">
         <div>
-          <h3 class="font-bold text-base">New Shoe Order & Payment</h3>
+          <h3 class="font-bold text-base">New Transaction Entry</h3>
           <p class="text-xs text-indigo-100">Record customer purchase and payment</p>
         </div>
         <button id="closeOrderModalBtn" class="text-white/80 hover:text-white text-2xl font-bold">&times;</button>
@@ -404,7 +461,7 @@
             <input type="text" id="orderCustName" required placeholder="e.g. Tariq Khan" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Phone (WhatsApp)</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number (WhatsApp)</label>
             <input type="tel" id="orderCustPhone" placeholder="0300-1234567" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
           </div>
         </div>
@@ -412,20 +469,20 @@
         <!-- Shoe / Items description -->
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Shoe Details / Item Sold *</label>
-          <input type="text" id="orderItems" required placeholder="e.g. Leather Oxford Black (Size 42)" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <input type="text" id="orderItems" required placeholder="e.g. Leather Loafers Black (Size 42)" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
 
         <!-- Money fields -->
         <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100 space-y-2.5">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Total Bill Amount (<span class="currencyLabel">Rs.</span>) *</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Total Bill Amount (Rs.) *</label>
             <input type="number" id="orderTotalAmount" required min="0" step="any" placeholder="0" class="w-full border border-slate-200 rounded-xl p-2.5 text-lg font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
           </div>
 
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-semibold text-slate-700">Amount Paid Now (<span class="currencyLabel">Rs.</span>)</label>
-              <!-- Quick presets -->
+              <label class="text-xs font-semibold text-slate-700">Amount Paid Now (Rs.)</label>
+              <!-- Presets -->
               <div class="flex gap-1">
                 <button type="button" id="payAllBtn" class="text-[11px] px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold rounded">Full Paid</button>
                 <button type="button" id="payZeroBtn" class="text-[11px] px-2 py-0.5 bg-rose-100 text-rose-800 font-bold rounded">Full Udhaar</button>
@@ -436,24 +493,24 @@
 
           <!-- Auto calculated balance -->
           <div class="flex items-center justify-between pt-1 border-t border-slate-200/80 text-xs font-bold">
-            <span class="text-slate-600">Remaining Due (Udhaar):</span>
+            <span class="text-slate-600">Remaining Balance (Udhaar):</span>
             <span id="orderDueDisplay" class="text-base text-rose-600">Rs. 0</span>
           </div>
         </div>
 
-        <!-- Payment Method & Date -->
+        <!-- Date & Payment Method -->
         <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+            <input type="date" id="orderDate" required class="w-full border border-slate-200 rounded-xl p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
             <select id="orderPaymentMethod" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="Cash">Cash</option>
-              <option value="Online / Bank">Online / Bank / EasyPaisa / JazzCash</option>
+              <option value="Online / Bank">Online / EasyPaisa / JazzCash</option>
               <option value="Card">Card</option>
             </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
-            <input type="date" id="orderDate" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
           </div>
         </div>
 
@@ -465,13 +522,13 @@
 
         <!-- Submit Button -->
         <button type="submit" class="w-full py-3 bg-indigo-600 text-white font-bold rounded-xl shadow-md hover:bg-indigo-700 active:scale-95 transition mt-2">
-          Save Order & Payment
+          Save to Diary
         </button>
       </form>
     </div>
   </div>
 
-  <!-- ================= MODAL 2: COLLECT PAYMENT (REDUCE DUE) ================= -->
+  <!-- ================= MODAL 2: COLLECT DUE PAYMENT ================= -->
   <div id="collectPayModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-100 space-y-3">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -490,7 +547,7 @@
       <form id="collectPayForm" class="space-y-3">
         <input type="hidden" id="collectOrderId">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Amount Receiving Now (<span class="currencyLabel">Rs.</span>)</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Amount Receiving Now (Rs.)</label>
           <input type="number" id="collectAmount" required min="1" step="any" placeholder="0" class="w-full border border-slate-200 rounded-xl p-2.5 text-lg font-bold text-emerald-600 focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
 
@@ -553,7 +610,6 @@
         <button id="closeInstallGuideBtn" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
       </div>
 
-      <!-- iOS Instructions -->
       <div id="iosInstallSteps" class="space-y-3 text-xs text-slate-700">
         <div class="p-2.5 bg-indigo-50 text-indigo-900 rounded-xl font-semibold flex items-center gap-2">
           <span>🍏</span> For iPhone (Safari Browser):
@@ -565,7 +621,6 @@
         </ol>
       </div>
 
-      <!-- Android Instructions -->
       <div id="androidInstallSteps" class="space-y-3 text-xs text-slate-700">
         <div class="p-2.5 bg-emerald-50 text-emerald-900 rounded-xl font-semibold flex items-center gap-2">
           <span>🤖</span> For Android (Chrome Browser):

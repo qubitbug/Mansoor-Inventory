@@ -1,45 +1,51 @@
-// ==========================================
-// Mansoor Shoes - Inventory, Orders & Khata
-// ==========================================
+// ========================================================
+// Mansoor Shoes - Calendar Diary, Khata & Transactions App
+// ========================================================
 
-// State
+// App State
 let orders = [];
 let notes = [];
 let settings = {
   storeName: 'Mansoor Shoes',
   currency: 'Rs.'
 };
-let activeTab = 'tab-dashboard';
-let activeOrderFilter = 'all';
-let dashPeriod = 'today';
+
+const now = new Date();
+let selectedDate = formatDateYMD(now);
+let viewYear = now.getFullYear();
+let viewMonth = now.getMonth(); // 0-indexed
+let activeTab = 'tab-diary';
+let activeKhataFilter = 'all';
 let deferredInstallPrompt = null;
 
-// --- Local Storage Keys ---
+// Storage Keys
 const STORAGE_KEYS = {
   ORDERS: 'mansoor_shoes_orders_v2',
   NOTES: 'mansoor_shoes_notes_v2',
   SETTINGS: 'mansoor_shoes_settings_v2'
 };
 
-// --- Initialization ---
+// --- Lifecycle ---
 document.addEventListener('DOMContentLoaded', () => {
   loadData();
   setupEventListeners();
-  renderApp();
+  renderCalendar();
+  renderDaySheet();
+  renderKhata();
+  renderSummary();
+  updateSettingsUI();
   registerServiceWorker();
 });
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(err => {
-        console.log('SW registration skipped:', err);
-      });
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
 }
 
-// --- Data Persistence ---
+// --- Persistence ---
 function loadData() {
   try {
     const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
@@ -64,23 +70,6 @@ function saveData() {
   }
 }
 
-// --- Render Functions ---
-function renderApp() {
-  updateSettingsUI();
-  renderDashboard();
-  renderOrders();
-  renderNotes();
-}
-
-function updateSettingsUI() {
-  document.getElementById('headerStoreName').textContent = settings.storeName || 'Mansoor Shoes';
-  document.getElementById('settingStoreName').value = settings.storeName || 'Mansoor Shoes';
-
-  document.querySelectorAll('.currencyLabel').forEach(el => {
-    el.textContent = settings.currency || 'Rs.';
-  });
-}
-
 // --- TAB SWITCHING ---
 function switchTab(tabId) {
   activeTab = tabId;
@@ -88,7 +77,7 @@ function switchTab(tabId) {
   const target = document.getElementById(tabId);
   if (target) target.classList.remove('hidden');
 
-  // Update Nav Bar Icons styling
+  // Update navigation styling
   document.querySelectorAll('.nav-btn').forEach(btn => {
     const isTarget = btn.getAttribute('data-tab') === tabId;
     btn.classList.toggle('text-indigo-600', isTarget);
@@ -97,146 +86,253 @@ function switchTab(tabId) {
     btn.querySelector('span').classList.toggle('font-semibold', !isTarget);
   });
 
-  if (tabId === 'tab-dashboard') renderDashboard();
-  if (tabId === 'tab-orders') renderOrders();
-  if (tabId === 'tab-notes') renderNotes();
+  if (tabId === 'tab-diary') {
+    renderCalendar();
+    renderDaySheet();
+  } else if (tabId === 'tab-khata') {
+    renderKhata();
+  } else if (tabId === 'tab-summary') {
+    renderSummary();
+  }
 }
 
-// --- DASHBOARD CALCULATIONS ---
-function renderDashboard() {
-  const curr = settings.currency || 'Rs.';
-  const todayStr = new Date().toISOString().split('T')[0];
-  const now = new Date();
+// ==========================================
+// 1. CALENDAR LOGIC & RENDERING
+// ==========================================
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
 
-  // Period filter logic
-  let filteredOrders = orders.filter(o => {
-    if (dashPeriod === 'all') return true;
-    if (dashPeriod === 'today') return o.date === todayStr;
-    const orderDate = new Date(o.date);
-    if (dashPeriod === 'week') {
-      const diffTime = Math.abs(now - orderDate);
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      return diffDays <= 7;
-    }
-    if (dashPeriod === 'month') {
-      return orderDate.getMonth() === now.getMonth() && orderDate.getFullYear() === now.getFullYear();
-    }
-    return true;
-  });
+function renderCalendar() {
+  const monthYearLabel = document.getElementById('calendarMonthYear');
+  monthYearLabel.textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
 
-  // Calculate stats
-  // Total Sales billed in period
-  const totalSalesAmount = filteredOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = '';
 
-  // Total Payments collected in period (from order payments log)
-  let totalCollected = 0;
-  let collectedTransactions = 0;
-  orders.forEach(o => {
-    (o.payments || []).forEach(p => {
-      let includePayment = false;
-      if (dashPeriod === 'all') includePayment = true;
-      else if (dashPeriod === 'today') includePayment = (p.date === todayStr);
-      else if (dashPeriod === 'week') {
-        const pDate = new Date(p.date);
-        const diffDays = Math.ceil(Math.abs(now - pDate) / (1000 * 60 * 60 * 24));
-        includePayment = (diffDays <= 7);
-      } else if (dashPeriod === 'month') {
-        const pDate = new Date(p.date);
-        includePayment = (pDate.getMonth() === now.getMonth() && pDate.getFullYear() === now.getFullYear());
-      }
+  const firstDayIndex = new Date(viewYear, viewMonth, 1).getDay(); // 0 is Sun, 1 is Mon
+  // Convert so Monday is 0, Sunday is 6
+  const startOffset = (firstDayIndex === 0 ? 6 : firstDayIndex - 1);
+  const totalDays = new Date(viewYear, viewMonth + 1, 0).getDate();
 
-      if (includePayment) {
-        totalCollected += (Number(p.amount) || 0);
-        collectedTransactions++;
-      }
-    });
-  });
+  const todayStr = formatDateYMD(new Date());
 
-  // Outstanding Market Dues (Always overall active dues)
-  let totalOutstandingDues = 0;
-  let customersWithDue = 0;
-  orders.forEach(o => {
-    const due = Number(o.due) || 0;
-    if (due > 0) {
-      totalOutstandingDues += due;
-      customersWithDue++;
-    }
-  });
-
-  // Update UI Elements
-  document.getElementById('statCollected').textContent = `${curr} ${totalCollected.toLocaleString()}`;
-  document.getElementById('statCollectedCount').textContent = `${collectedTransactions} payments received`;
-
-  document.getElementById('statSales').textContent = `${curr} ${totalSalesAmount.toLocaleString()}`;
-  document.getElementById('statSalesCount').textContent = `${filteredOrders.length} orders placed`;
-
-  document.getElementById('statTotalDues').textContent = `${curr} ${totalOutstandingDues.toLocaleString()}`;
-  document.getElementById('statDuesCustomerCount').textContent = `${customersWithDue} customer(s) with pending balance`;
-
-  // Badge on navigation
-  const navBadge = document.getElementById('navDueBadge');
-  if (customersWithDue > 0) {
-    navBadge.textContent = customersWithDue;
-    navBadge.classList.remove('hidden');
-  } else {
-    navBadge.classList.add('hidden');
+  // Empty cells before day 1
+  for (let i = 0; i < startOffset; i++) {
+    const emptyCell = document.createElement('div');
+    emptyCell.className = 'h-11 rounded-xl opacity-20 pointer-events-none';
+    grid.appendChild(emptyCell);
   }
 
-  // Render recent activity (last 5 orders)
-  const recentList = document.getElementById('recentActivityList');
-  recentList.innerHTML = '';
+  // Days 1..totalDays
+  for (let day = 1; day <= totalDays; day++) {
+    const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const isSelected = (dateStr === selectedDate);
+    const isToday = (dateStr === todayStr);
 
-  const recentOrders = [...orders].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
-  if (recentOrders.length === 0) {
-    recentList.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">No orders recorded yet. Tap "+ New Order" to start!</p>`;
+    // Check transactions for this date
+    const dayOrders = orders.filter(o => o.date === dateStr);
+    const hasOrders = dayOrders.length > 0;
+    const hasDue = dayOrders.some(o => (Number(o.due) || 0) > 0);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `h-11 flex flex-col items-center justify-center rounded-2xl relative transition active:scale-95 ${
+      isSelected
+        ? 'bg-indigo-600 text-white font-extrabold shadow-md ring-2 ring-indigo-400'
+        : isToday
+        ? 'bg-indigo-50/80 text-indigo-700 font-bold border border-indigo-200'
+        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold'
+    }`;
+
+    // Day number
+    let innerHTML = `<span class="text-xs leading-none">${day}</span>`;
+
+    // Indicators (colored dot / badge)
+    if (hasOrders) {
+      if (isSelected) {
+        innerHTML += `<span class="w-1.5 h-1.5 rounded-full mt-1 bg-white"></span>`;
+      } else if (hasDue) {
+        innerHTML += `<span class="w-1.5 h-1.5 rounded-full mt-1 bg-rose-500 ring-2 ring-white"></span>`;
+      } else {
+        innerHTML += `<span class="w-1.5 h-1.5 rounded-full mt-1 bg-emerald-500 ring-2 ring-white"></span>`;
+      }
+    }
+
+    btn.innerHTML = innerHTML;
+
+    btn.addEventListener('click', () => {
+      selectedDate = dateStr;
+      renderCalendar();
+      renderDaySheet();
+    });
+
+    grid.appendChild(btn);
+  }
+
+  updateKhataBadge();
+}
+
+// ==========================================
+// 2. SELECTED DAY DIARY SHEET
+// ==========================================
+function renderDaySheet() {
+  const curr = settings.currency || 'Rs.';
+  const dayOrders = orders.filter(o => o.date === selectedDate);
+
+  // Format header title
+  const dateObj = new Date(selectedDate + 'T00:00:00');
+  const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  const formattedDate = dateObj.toLocaleDateString('en-US', options);
+
+  const todayStr = formatDateYMD(new Date());
+  const isToday = (selectedDate === todayStr);
+
+  document.getElementById('selectedDateTitle').textContent = isToday ? `Today (${formattedDate})` : formattedDate;
+  document.getElementById('selectedDateSubtitle').textContent = `${dayOrders.length} transaction(s) recorded`;
+
+  // Calculate day financial numbers
+  let totalSales = 0;
+  let totalPaid = 0;
+  let totalDue = 0;
+
+  dayOrders.forEach(o => {
+    totalSales += (Number(o.total) || 0);
+    totalPaid += (Number(o.paid) || 0);
+    totalDue += (Number(o.due) || 0);
+  });
+
+  document.getElementById('dayTotalSales').textContent = `${curr} ${totalSales.toLocaleString()}`;
+  document.getElementById('dayTotalPaid').textContent = `${curr} ${totalPaid.toLocaleString()}`;
+  document.getElementById('dayTotalDue').textContent = `${curr} ${totalDue.toLocaleString()}`;
+
+  // Render list of transaction cards
+  const container = document.getElementById('dayTransactionsList');
+  container.innerHTML = '';
+
+  if (dayOrders.length === 0) {
+    container.innerHTML = `
+      <div class="p-8 text-center bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
+        <svg class="w-10 h-10 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        <p class="text-xs font-bold text-slate-600">No transactions for this date</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Tap "+ Add Entry for Date" to record customer orders or payments.</p>
+      </div>
+    `;
     return;
   }
 
-  recentOrders.forEach(o => {
+  // Render transaction cards
+  dayOrders.forEach(o => {
     const isDue = (Number(o.due) || 0) > 0;
-    const itemEl = document.createElement('div');
-    itemEl.className = 'py-2.5 flex items-center justify-between';
-    itemEl.innerHTML = `
-      <div class="flex items-center space-x-3">
-        <div class="w-8 h-8 rounded-full ${isDue ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'} flex items-center justify-center font-bold text-xs">
-          ${o.custName.charAt(0).toUpperCase()}
-        </div>
+    const card = document.createElement('div');
+    card.className = `p-4 rounded-2xl border transition shadow-sm ${
+      isDue ? 'bg-rose-50/30 border-rose-200' : 'bg-white border-slate-100'
+    }`;
+
+    card.innerHTML = `
+      <div class="flex items-start justify-between">
         <div>
-          <p class="text-xs font-bold text-slate-800">${escapeHtml(o.custName)}</p>
-          <p class="text-[11px] text-slate-500">${escapeHtml(o.items)}</p>
+          <div class="flex items-center gap-2">
+            <h4 class="font-extrabold text-slate-800 text-sm">${escapeHtml(o.custName)}</h4>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+              isDue ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-100 text-emerald-700'
+            }">
+              ${isDue ? 'Udhaar / Due' : 'Paid in Full'}
+            </span>
+          </div>
+
+          ${o.custPhone ? `
+            <a href="tel:${escapeHtml(o.custPhone)}" class="text-xs text-slate-500 hover:text-indigo-600 flex items-center gap-1 mt-0.5 font-medium">
+              <svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2Z"/>
+              </svg>
+              ${escapeHtml(o.custPhone)}
+            </a>
+          ` : ''}
+
+          <p class="text-xs text-indigo-700 font-semibold mt-1.5 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+            </svg>
+            ${escapeHtml(o.items)}
+          </p>
+        </div>
+
+        <div class="text-right">
+          <div class="text-xs text-slate-500 font-medium">Total: <span class="font-extrabold text-slate-900">${curr} ${Number(o.total).toLocaleString()}</span></div>
+          <div class="text-xs text-emerald-600 font-semibold mt-0.5">Paid: ${curr} ${Number(o.paid).toLocaleString()}</div>
+          <div class="text-xs ${isDue ? 'text-rose-600 font-black' : 'text-slate-400 font-medium'} mt-0.5">
+            ${isDue ? `Due: ${curr} ${Number(o.due).toLocaleString()}` : 'Remaining: 0'}
+          </div>
         </div>
       </div>
-      <div class="text-right">
-        <p class="text-xs font-extrabold text-slate-900">${curr} ${(Number(o.total) || 0).toLocaleString()}</p>
-        <span class="inline-block text-[10px] font-bold px-1.5 py-0.2 rounded-full ${isDue ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
-          ${isDue ? `Due: ${curr} ${Number(o.due).toLocaleString()}` : 'Paid'}
-        </span>
+
+      ${o.notes ? `<p class="text-[11px] text-slate-600 bg-white/80 p-2 rounded-xl mt-2.5 border border-slate-100 italic">“${escapeHtml(o.notes)}”</p>` : ''}
+
+      <!-- Actions -->
+      <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 gap-2">
+        <div class="flex items-center gap-1.5">
+          ${isDue ? `
+            <button onclick="openCollectModal('${o.id}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm active:scale-95 transition flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> Collect Due
+            </button>
+          ` : `
+            <span class="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Settled
+            </span>
+          `}
+          ${o.custPhone ? `
+            <button onclick="shareWhatsApp('${o.id}')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs rounded-xl active:scale-95 transition flex items-center gap-1">
+              WhatsApp
+            </button>
+          ` : ''}
+        </div>
+
+        <button onclick="deleteOrder('${o.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition" title="Delete Entry">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        </button>
       </div>
     `;
-    recentList.appendChild(itemEl);
+
+    container.appendChild(card);
   });
 }
 
-// --- ORDERS & KHATA LIST ---
-function renderOrders() {
+// ==========================================
+// 3. KHATA (ALL RECORDS & DUE TRACKER)
+// ==========================================
+function renderKhata() {
   const curr = settings.currency || 'Rs.';
-  const listEl = document.getElementById('ordersList');
-  const searchVal = (document.getElementById('orderSearchInput').value || '').toLowerCase().trim();
+  const searchVal = (document.getElementById('khataSearchInput').value || '').toLowerCase().trim();
 
-  // Counts
-  let countAll = orders.length;
-  let countDue = orders.filter(o => (Number(o.due) || 0) > 0).length;
-  let countPaid = orders.filter(o => (Number(o.due) || 0) <= 0).length;
+  // Compute Total Outstanding Market Dues
+  let totalMarketDues = 0;
+  let duesCount = 0;
 
-  document.getElementById('countAll').textContent = countAll;
-  document.getElementById('countDue').textContent = countDue;
-  document.getElementById('countPaid').textContent = countPaid;
+  orders.forEach(o => {
+    const due = Number(o.due) || 0;
+    if (due > 0) {
+      totalMarketDues += due;
+      duesCount++;
+    }
+  });
+
+  document.getElementById('khataTotalDues').textContent = `${curr} ${totalMarketDues.toLocaleString()}`;
+  document.getElementById('khataDuesCount').textContent = `${duesCount} customer(s) with pending balance`;
+
+  // Count filters
+  document.getElementById('khataCountAll').textContent = orders.length;
+  document.getElementById('khataCountDue').textContent = duesCount;
+  document.getElementById('khataCountPaid').textContent = orders.length - duesCount;
 
   // Filter
   let filtered = orders.filter(o => {
     const isDue = (Number(o.due) || 0) > 0;
-    if (activeOrderFilter === 'due' && !isDue) return false;
-    if (activeOrderFilter === 'paid' && isDue) return false;
+    if (activeKhataFilter === 'due' && !isDue) return false;
+    if (activeKhataFilter === 'paid' && isDue) return false;
 
     if (searchVal) {
       const matchName = (o.custName || '').toLowerCase().includes(searchVal);
@@ -247,7 +343,7 @@ function renderOrders() {
     return true;
   });
 
-  // Sort: pending dues first, then by date descending
+  // Sort: Dues first, then latest date
   filtered.sort((a, b) => {
     const dueA = Number(a.due) || 0;
     const dueB = Number(b.due) || 0;
@@ -256,15 +352,14 @@ function renderOrders() {
     return new Date(b.date) - new Date(a.date);
   });
 
+  const listEl = document.getElementById('khataRecordsList');
   listEl.innerHTML = '';
+
   if (filtered.length === 0) {
     listEl.innerHTML = `
       <div class="bg-white rounded-2xl p-8 text-center border border-slate-100 text-slate-400">
-        <svg class="w-12 h-12 mx-auto mb-2 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-        </svg>
-        <p class="text-sm font-semibold text-slate-600">No orders match this filter</p>
-        <p class="text-xs text-slate-400 mt-1">Tap "+ New Order" to record an order or sale.</p>
+        <p class="text-sm font-semibold text-slate-600">No records found</p>
+        <p class="text-xs text-slate-400 mt-1">Record transactions from the Diary tab.</p>
       </div>
     `;
     return;
@@ -273,56 +368,45 @@ function renderOrders() {
   filtered.forEach(o => {
     const isDue = (Number(o.due) || 0) > 0;
     const card = document.createElement('div');
-    card.className = `bg-white rounded-2xl p-4 shadow-sm border transition ${isDue ? 'border-rose-200 bg-rose-50/20' : 'border-slate-100'}`;
+    card.className = `bg-white rounded-2xl p-4 shadow-sm border transition ${isDue ? 'border-rose-200' : 'border-slate-100'}`;
 
     card.innerHTML = `
       <div class="flex items-start justify-between">
         <div>
           <div class="flex items-center gap-2">
-            <h4 class="font-bold text-slate-800 text-sm">${escapeHtml(o.custName)}</h4>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isDue ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-100 text-emerald-700'}">
-              ${isDue ? 'Udhaar / Due' : 'Paid in Full'}
+            <h4 class="font-extrabold text-slate-800 text-sm">${escapeHtml(o.custName)}</h4>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isDue ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+              ${isDue ? 'Udhaar' : 'Paid'}
             </span>
           </div>
-          ${o.custPhone ? `<p class="text-xs text-slate-500 flex items-center gap-1 mt-0.5"><svg class="w-3 h-3 text-emerald-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2Z"/></svg>${escapeHtml(o.custPhone)}</p>` : ''}
-          <p class="text-xs text-indigo-700 font-medium mt-1.5 flex items-center gap-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-            ${escapeHtml(o.items)}
-          </p>
+          ${o.custPhone ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(o.custPhone)}</p>` : ''}
+          <p class="text-xs text-indigo-700 font-semibold mt-1">👟 ${escapeHtml(o.items)}</p>
         </div>
         <div class="text-right">
           <p class="text-[10px] text-slate-400 font-medium">${escapeHtml(o.date)}</p>
-          <div class="text-xs text-slate-500 mt-1">Total: <span class="font-bold text-slate-800">${curr} ${Number(o.total).toLocaleString()}</span></div>
-          <div class="text-xs ${isDue ? 'text-rose-600 font-bold' : 'text-emerald-600 font-semibold'} mt-0.5">
-            ${isDue ? `Pending: ${curr} ${Number(o.due).toLocaleString()}` : `Paid: ${curr} ${Number(o.paid).toLocaleString()}`}
+          <div class="text-xs text-slate-600 mt-0.5">Total: <span class="font-bold text-slate-900">${curr} ${Number(o.total).toLocaleString()}</span></div>
+          <div class="text-xs ${isDue ? 'text-rose-600 font-extrabold' : 'text-emerald-600 font-bold'}">
+            ${isDue ? `Due: ${curr} ${Number(o.due).toLocaleString()}` : `Paid: ${curr} ${Number(o.paid).toLocaleString()}`}
           </div>
         </div>
       </div>
 
-      ${o.notes ? `<p class="text-[11px] text-slate-500 bg-slate-50 p-2 rounded-lg mt-2.5 border border-slate-100 italic">“${escapeHtml(o.notes)}”</p>` : ''}
-
-      <!-- Action Buttons -->
-      <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 gap-2">
-        <div class="flex items-center gap-1.5">
+      <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100">
+        <button onclick="jumpToDate('${o.date}')" class="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1">
+          <span>📅 View on Diary</span>
+        </button>
+        <div class="flex items-center gap-2">
           ${isDue ? `
-            <button onclick="openCollectModal('${o.id}')" class="px-3 py-1.5 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-emerald-700 active:scale-95 transition flex items-center gap-1">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> Collect Due
+            <button onclick="openCollectModal('${o.id}')" class="px-2.5 py-1 bg-emerald-600 text-white font-bold text-xs rounded-lg active:scale-95 transition">
+              Collect Due
             </button>
-          ` : `
-            <span class="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Settled
-            </span>
-          `}
+          ` : ''}
           ${o.custPhone ? `
-            <button onclick="shareWhatsApp('${o.id}')" title="WhatsApp Receipt" class="px-2.5 py-1.5 bg-emerald-50 text-emerald-700 font-semibold text-xs rounded-xl hover:bg-emerald-100 active:scale-95 transition flex items-center gap-1">
+            <button onclick="shareWhatsApp('${o.id}')" class="px-2 py-1 bg-emerald-50 text-emerald-700 font-bold text-xs rounded-lg active:scale-95 transition">
               WhatsApp
             </button>
           ` : ''}
         </div>
-
-        <button onclick="deleteOrder('${o.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition" title="Delete">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-        </button>
       </div>
     `;
 
@@ -330,102 +414,149 @@ function renderOrders() {
   });
 }
 
-// --- DAILY NOTES ---
+function updateKhataBadge() {
+  const duesCount = orders.filter(o => (Number(o.due) || 0) > 0).length;
+  const badge = document.getElementById('navDueBadge');
+  if (duesCount > 0) {
+    badge.textContent = duesCount;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+window.jumpToDate = function(dateStr) {
+  selectedDate = dateStr;
+  const parts = dateStr.split('-');
+  viewYear = parseInt(parts[0]);
+  viewMonth = parseInt(parts[1]) - 1;
+  switchTab('tab-diary');
+};
+
+// ==========================================
+// 4. SUMMARY & DAILY NOTES
+// ==========================================
+function renderSummary() {
+  const curr = settings.currency || 'Rs.';
+
+  let totalSales = 0;
+  let totalCollected = 0;
+
+  orders.forEach(o => {
+    totalSales += (Number(o.total) || 0);
+    totalCollected += (Number(o.paid) || 0);
+  });
+
+  document.getElementById('summarySales').textContent = `${curr} ${totalSales.toLocaleString()}`;
+  document.getElementById('summarySalesSub').textContent = `${orders.length} total orders recorded`;
+  document.getElementById('summaryCollected').textContent = `${curr} ${totalCollected.toLocaleString()}`;
+
+  renderNotes();
+}
+
 function renderNotes() {
-  const listEl = document.getElementById('notesList');
-  listEl.innerHTML = '';
+  const container = document.getElementById('notesList');
+  container.innerHTML = '';
 
   if (notes.length === 0) {
-    listEl.innerHTML = `
-      <div class="bg-white rounded-2xl p-8 text-center border border-slate-100 text-slate-400">
-        <svg class="w-12 h-12 mx-auto mb-2 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-        </svg>
-        <p class="text-sm font-semibold text-slate-600">No daily notes saved</p>
-        <p class="text-xs text-slate-400 mt-1">Tap "+ Add Note" to keep track of reminders and shop expenses.</p>
+    container.innerHTML = `
+      <div class="p-6 text-center text-slate-400 bg-slate-50 rounded-2xl border border-slate-100">
+        <p class="text-xs font-semibold text-slate-500">No notes written</p>
+        <p class="text-[10px] text-slate-400 mt-0.5">Use "+ Add Note" to save supplier numbers and reminders.</p>
       </div>
     `;
     return;
   }
 
-  // Sort notes by date descending
-  const sortedNotes = [...notes].sort((a, b) => (b.id > a.id ? 1 : -1));
-
-  sortedNotes.forEach(nt => {
+  notes.forEach(nt => {
     let catBadge = 'bg-slate-100 text-slate-700';
     if (nt.category === 'Supplier') catBadge = 'bg-indigo-100 text-indigo-700';
     if (nt.category === 'Expense') catBadge = 'bg-amber-100 text-amber-800';
     if (nt.category === 'Urgent') catBadge = 'bg-rose-100 text-rose-700';
 
     const card = document.createElement('div');
-    card.className = 'bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2';
+    card.className = 'p-3.5 bg-slate-50 rounded-2xl border border-slate-100 space-y-1.5';
     card.innerHTML = `
       <div class="flex items-center justify-between">
         <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${catBadge}">
           ${escapeHtml(nt.category || 'General')}
         </span>
         <div class="flex items-center gap-2">
-          <span class="text-[10px] text-slate-400 font-medium">${escapeHtml(nt.date || '')}</span>
-          <button onclick="deleteNote('${nt.id}')" class="text-slate-300 hover:text-rose-500 transition">
+          <span class="text-[10px] text-slate-400">${escapeHtml(nt.date || '')}</span>
+          <button onclick="deleteNote('${nt.id}')" class="text-slate-400 hover:text-rose-600 transition">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
         </div>
       </div>
-      <p class="text-xs text-slate-700 whitespace-pre-line font-medium leading-relaxed">${escapeHtml(nt.text)}</p>
+      <p class="text-xs text-slate-700 font-medium whitespace-pre-line leading-relaxed">${escapeHtml(nt.text)}</p>
     `;
-    listEl.appendChild(card);
+    container.appendChild(card);
   });
 }
 
-// --- EVENT LISTENERS ---
+// ==========================================
+// 5. EVENT LISTENERS
+// ==========================================
 function setupEventListeners() {
   // Navigation
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
   });
 
-  document.getElementById('navAddBtn').addEventListener('click', () => openNewOrderModal());
-  document.getElementById('openNewOrderBtn').addEventListener('click', () => openNewOrderModal());
-  document.getElementById('openNewNoteBtn').addEventListener('click', () => openNewNoteModal());
-  document.getElementById('addNoteInlineBtn').addEventListener('click', () => openNewNoteModal());
-  document.getElementById('viewAllOrdersBtn').addEventListener('click', () => switchTab('tab-orders'));
-  document.getElementById('viewDuesShortcut').addEventListener('click', () => {
-    switchTab('tab-orders');
-    setOrderFilter('due');
+  // Calendar Controls
+  document.getElementById('prevMonthBtn').addEventListener('click', () => {
+    viewMonth--;
+    if (viewMonth < 0) {
+      viewMonth = 11;
+      viewYear--;
+    }
+    renderCalendar();
   });
 
-  // Dashboard Period Filters
-  document.querySelectorAll('.dash-filter-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.dash-filter-btn').forEach(b => {
-        b.classList.remove('bg-white', 'text-indigo-700', 'shadow-sm');
-        b.classList.add('text-slate-600');
-      });
-      btn.classList.add('bg-white', 'text-indigo-700', 'shadow-sm');
-      btn.classList.remove('text-slate-600');
-      dashPeriod = btn.getAttribute('data-period');
-      renderDashboard();
-    });
+  document.getElementById('nextMonthBtn').addEventListener('click', () => {
+    viewMonth++;
+    if (viewMonth > 11) {
+      viewMonth = 0;
+      viewYear++;
+    }
+    renderCalendar();
   });
 
-  // Orders Filter Pills
-  document.querySelectorAll('.order-filter-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      setOrderFilter(btn.getAttribute('data-filter'));
-    });
+  document.getElementById('todayBtn').addEventListener('click', () => {
+    const today = new Date();
+    viewYear = today.getFullYear();
+    viewMonth = today.getMonth();
+    selectedDate = formatDateYMD(today);
+    renderCalendar();
+    renderDaySheet();
   });
 
-  document.getElementById('orderSearchInput').addEventListener('input', () => renderOrders());
+  // Add Transaction Buttons
+  document.getElementById('navAddBtn').addEventListener('click', () => openNewOrderModal(selectedDate));
+  document.getElementById('addEntryForDateBtn').addEventListener('click', () => openNewOrderModal(selectedDate));
+  document.getElementById('addNoteBtn').addEventListener('click', () => openNewNoteModal());
 
   // Modal Closers
   document.getElementById('closeOrderModalBtn').addEventListener('click', () => closeNewOrderModal());
   document.getElementById('closeCollectModalBtn').addEventListener('click', () => closeCollectModal());
   document.getElementById('closeNoteModalBtn').addEventListener('click', () => closeNewNoteModal());
 
-  // Install App PWA handlers
-  setupInstallPrompt();
+  // Khata Filters & Search
+  document.querySelectorAll('.khata-filter-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeKhataFilter = btn.getAttribute('data-filter');
+      document.querySelectorAll('.khata-filter-pill').forEach(b => {
+        b.className = (b.getAttribute('data-filter') === activeKhataFilter)
+          ? 'khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm'
+          : 'khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      renderKhata();
+    });
+  });
 
-  // Order Form dynamic calculation
+  document.getElementById('khataSearchInput').addEventListener('input', () => renderKhata());
+
+  // Order Form Dynamic Due Calculation
   const totalInput = document.getElementById('orderTotalAmount');
   const paidInput = document.getElementById('orderPaidAmount');
   const dueDisplay = document.getElementById('orderDueDisplay');
@@ -434,8 +565,8 @@ function setupEventListeners() {
     const total = parseFloat(totalInput.value) || 0;
     const paid = parseFloat(paidInput.value) || 0;
     const due = Math.max(0, total - paid);
-    dueDisplay.textContent = `${settings.currency || 'Rs.'} ${due.toLocaleString()}`;
-    dueDisplay.className = due > 0 ? 'text-base font-bold text-rose-600' : 'text-base font-bold text-emerald-600';
+    dueDisplay.textContent = `Rs. ${due.toLocaleString()}`;
+    dueDisplay.className = (due > 0) ? 'text-base font-bold text-rose-600' : 'text-base font-bold text-emerald-600';
   }
 
   totalInput.addEventListener('input', updateDueCalc);
@@ -451,7 +582,7 @@ function setupEventListeners() {
     updateDueCalc();
   });
 
-  // Submit New Order
+  // Submit Order Form
   document.getElementById('orderForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const custName = document.getElementById('orderCustName').value.trim();
@@ -460,8 +591,8 @@ function setupEventListeners() {
     const total = parseFloat(document.getElementById('orderTotalAmount').value) || 0;
     const paid = parseFloat(document.getElementById('orderPaidAmount').value) || 0;
     const due = Math.max(0, total - paid);
+    const date = document.getElementById('orderDate').value || selectedDate;
     const method = document.getElementById('orderPaymentMethod').value;
-    const date = document.getElementById('orderDate').value || new Date().toISOString().split('T')[0];
     const notesText = document.getElementById('orderNotes').value.trim();
 
     const newOrder = {
@@ -472,8 +603,8 @@ function setupEventListeners() {
       total,
       paid,
       due,
-      method,
       date,
+      method,
       notes: notesText,
       payments: paid > 0 ? [{ date, amount: paid, method }] : []
     };
@@ -481,16 +612,25 @@ function setupEventListeners() {
     orders.unshift(newOrder);
     saveData();
     closeNewOrderModal();
-    renderApp();
+
+    // Select that date on calendar
+    selectedDate = date;
+    const dateParts = date.split('-');
+    viewYear = parseInt(dateParts[0]);
+    viewMonth = parseInt(dateParts[1]) - 1;
+
+    renderCalendar();
+    renderDaySheet();
+    renderKhata();
   });
 
-  // Submit Collect Payment
+  // Submit Collect Payment Form
   document.getElementById('collectPayForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const orderId = document.getElementById('collectOrderId').value;
     const payAmt = parseFloat(document.getElementById('collectAmount').value) || 0;
     const method = document.getElementById('collectMethod').value;
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = formatDateYMD(new Date());
 
     const order = orders.find(o => o.id === orderId);
     if (!order) return;
@@ -507,16 +647,18 @@ function setupEventListeners() {
 
       saveData();
       closeCollectModal();
-      renderApp();
+      renderCalendar();
+      renderDaySheet();
+      renderKhata();
     }
   });
 
-  // Submit Note
+  // Submit Note Form
   document.getElementById('noteForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const category = document.getElementById('noteCategory').value;
     const text = document.getElementById('noteText').value.trim();
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = formatDateYMD(new Date());
 
     if (!text) return;
 
@@ -536,17 +678,16 @@ function setupEventListeners() {
   document.getElementById('saveSettingsBtn').addEventListener('click', () => {
     settings.storeName = document.getElementById('settingStoreName').value.trim() || 'Mansoor Shoes';
     saveData();
-    renderApp();
+    updateSettingsUI();
     alert('Settings saved successfully!');
   });
 
-  // Data Export JSON
+  // Backup JSON
   document.getElementById('exportJsonBtn').addEventListener('click', () => {
     const backup = {
-      version: '1.0',
+      version: '2.0',
       exportDate: new Date().toISOString(),
       storeName: settings.storeName,
-      settings,
       orders,
       notes
     };
@@ -554,12 +695,12 @@ function setupEventListeners() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `mansoor_shoes_backup_${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `mansoor_diary_backup_${formatDateYMD(new Date())}.json`;
     a.click();
     URL.revokeObjectURL(url);
   });
 
-  // Data Import JSON
+  // Restore JSON
   document.getElementById('importJsonFile').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -569,9 +710,11 @@ function setupEventListeners() {
         const data = JSON.parse(event.target.result);
         if (data.orders) orders = data.orders;
         if (data.notes) notes = data.notes;
-        if (data.settings) settings = { ...settings, ...data.settings };
+        if (data.storeName) settings.storeName = data.storeName;
         saveData();
-        renderApp();
+        renderCalendar();
+        renderDaySheet();
+        renderKhata();
         alert('Backup data restored successfully!');
       } catch (err) {
         alert('Invalid backup file. Please select a valid JSON backup.');
@@ -601,33 +744,28 @@ function setupEventListeners() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `mansoor_shoes_orders_${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `mansoor_diary_records_${formatDateYMD(new Date())}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   });
 
-  // Setup Quick Calculator
+  // Setup Sub-components
   setupCalculator();
+  setupInstallPrompt();
 }
 
-function setOrderFilter(filter) {
-  activeOrderFilter = filter;
-  document.querySelectorAll('.order-filter-pill').forEach(btn => {
-    const isTarget = btn.getAttribute('data-filter') === filter;
-    if (isTarget) {
-      btn.className = 'order-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm';
-    } else {
-      btn.className = 'order-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200';
-    }
-  });
-  renderOrders();
+function updateSettingsUI() {
+  document.getElementById('headerStoreName').textContent = settings.storeName || 'Mansoor Shoes';
+  document.getElementById('settingStoreName').value = settings.storeName || 'Mansoor Shoes';
 }
 
-// --- MODAL CONTROLLERS ---
-function openNewOrderModal() {
+// ==========================================
+// 6. MODALS & ACTIONS
+// ==========================================
+function openNewOrderModal(defaultDate) {
   document.getElementById('orderForm').reset();
-  document.getElementById('orderDate').value = new Date().toISOString().split('T')[0];
-  document.getElementById('orderDueDisplay').textContent = `${settings.currency || 'Rs.'} 0`;
+  document.getElementById('orderDate').value = defaultDate || selectedDate;
+  document.getElementById('orderDueDisplay').textContent = 'Rs. 0';
   document.getElementById('newOrderModal').classList.remove('hidden');
 }
 
@@ -639,10 +777,9 @@ window.openCollectModal = function(orderId) {
   const order = orders.find(o => o.id === orderId);
   if (!order) return;
 
-  const curr = settings.currency || 'Rs.';
   document.getElementById('collectOrderId').value = order.id;
   document.getElementById('collectCustomerName').textContent = `${order.custName} (${order.items})`;
-  document.getElementById('collectCurrentDue').textContent = `${curr} ${Number(order.due).toLocaleString()}`;
+  document.getElementById('collectCurrentDue').textContent = `Rs. ${Number(order.due).toLocaleString()}`;
   document.getElementById('collectAmount').value = order.due;
   document.getElementById('collectPayModal').classList.remove('hidden');
 };
@@ -660,50 +797,13 @@ function closeNewNoteModal() {
   document.getElementById('noteModal').classList.add('hidden');
 }
 
-// --- WHATSAPP SHARING ---
-window.shareWhatsApp = function(orderId) {
-  const order = orders.find(o => o.id === orderId);
-  if (!order || !order.custPhone) return;
-
-  const curr = settings.currency || 'Rs.';
-  const store = settings.storeName || 'Mansoor Shoes';
-  const isDue = (Number(order.due) || 0) > 0;
-
-  let msg = `*${store} - Bill Receipt*\n`;
-  msg += `--------------------------------\n`;
-  msg += `👤 *Customer:* ${order.custName}\n`;
-  msg += `👟 *Item:* ${order.items}\n`;
-  msg += `📅 *Date:* ${order.date}\n`;
-  msg += `💵 *Total Bill:* ${curr} ${Number(order.total).toLocaleString()}\n`;
-  msg += `✅ *Amount Paid:* ${curr} ${Number(order.paid).toLocaleString()}\n`;
-
-  if (isDue) {
-    msg += `⚠️ *Remaining Balance (Due):* ${curr} ${Number(order.due).toLocaleString()}\n`;
-    msg += `--------------------------------\n`;
-    msg += `Kindly clear the pending balance at your earliest convenience. Thank you!`;
-  } else {
-    msg += `🎉 *Payment Status:* FULLY PAID\n`;
-    msg += `--------------------------------\n`;
-    msg += `Thank you for shopping with ${store}!`;
-  }
-
-  // Clean phone number (remove dashes and spaces)
-  let cleanPhone = order.custPhone.replace(/[^0-9]/g, '');
-  // If starts with 0 (e.g. 03001234567), change 0 to 92 for Pakistan
-  if (cleanPhone.startsWith('0')) {
-    cleanPhone = '92' + cleanPhone.substring(1);
-  }
-
-  const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
-  window.open(waUrl, '_blank');
-};
-
-// --- DELETE HANDLERS ---
 window.deleteOrder = function(orderId) {
-  if (confirm('Delete this order record?')) {
+  if (confirm('Delete this transaction entry?')) {
     orders = orders.filter(o => o.id !== orderId);
     saveData();
-    renderApp();
+    renderCalendar();
+    renderDaySheet();
+    renderKhata();
   }
 };
 
@@ -715,7 +815,44 @@ window.deleteNote = function(noteId) {
   }
 };
 
-// --- QUICK COUNTER CALCULATOR ---
+// WhatsApp Sharing
+window.shareWhatsApp = function(orderId) {
+  const order = orders.find(o => o.id === orderId);
+  if (!order || !order.custPhone) return;
+
+  const store = settings.storeName || 'Mansoor Shoes';
+  const isDue = (Number(order.due) || 0) > 0;
+
+  let msg = `*${store} - Bill Receipt*\n`;
+  msg += `--------------------------------\n`;
+  msg += `👤 *Customer:* ${order.custName}\n`;
+  msg += `👟 *Item:* ${order.items}\n`;
+  msg += `📅 *Date:* ${order.date}\n`;
+  msg += `💵 *Total Bill:* Rs. ${Number(order.total).toLocaleString()}\n`;
+  msg += `✅ *Amount Paid:* Rs. ${Number(order.paid).toLocaleString()}\n`;
+
+  if (isDue) {
+    msg += `⚠️ *Remaining Balance (Due):* Rs. ${Number(order.due).toLocaleString()}\n`;
+    msg += `--------------------------------\n`;
+    msg += `Kindly clear the pending balance at your earliest convenience. Thank you!`;
+  } else {
+    msg += `🎉 *Payment Status:* FULLY PAID\n`;
+    msg += `--------------------------------\n`;
+    msg += `Thank you for shopping with ${store}!`;
+  }
+
+  let cleanPhone = order.custPhone.replace(/[^0-9]/g, '');
+  if (cleanPhone.startsWith('0')) {
+    cleanPhone = '92' + cleanPhone.substring(1);
+  }
+
+  const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+  window.open(waUrl, '_blank');
+};
+
+// ==========================================
+// 7. COUNTER CALCULATOR
+// ==========================================
 function setupCalculator() {
   const modal = document.getElementById('quickCalcModal');
   const screen = document.getElementById('calcScreen');
@@ -737,7 +874,6 @@ function setupCalculator() {
         currentExpr = '0';
       } else if (val === '=') {
         try {
-          // Safe evaluate simple arithmetic only
           if (/^[\d+\-*/. ]+$/.test(currentExpr)) {
             currentExpr = String(Function(`'use strict'; return (${currentExpr})`)());
           }
@@ -756,17 +892,9 @@ function setupCalculator() {
   });
 }
 
-function escapeHtml(str) {
-  if (!str) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
-// --- PWA INSTALL PROMPT CONTROLLER ---
+// ==========================================
+// 8. PWA INSTALL PROMPT
+// ==========================================
 function setupInstallPrompt() {
   const installBtn = document.getElementById('installAppBtn');
   const banner = document.getElementById('installBanner');
@@ -784,13 +912,11 @@ function setupInstallPrompt() {
     return;
   }
 
-  // Show install button in header and banner
   if (installBtn) installBtn.classList.remove('hidden');
   if (banner && !sessionStorage.getItem('dismiss_install_banner')) {
     banner.classList.remove('hidden');
   }
 
-  // Capture Chromium install prompt
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
@@ -811,7 +937,6 @@ function setupInstallPrompt() {
         deferredInstallPrompt = null;
       });
     } else {
-      // Show step-by-step modal for iOS / manual browsers
       if (guideModal) guideModal.classList.remove('hidden');
     }
   }
@@ -837,4 +962,22 @@ function setupInstallPrompt() {
       if (guideModal) guideModal.classList.add('hidden');
     });
   }
+}
+
+// Helpers
+function formatDateYMD(d) {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
 }
