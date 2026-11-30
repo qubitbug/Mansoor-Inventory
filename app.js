@@ -583,6 +583,7 @@ function setupEventListeners() {
   // Transaction Type Toggle (Receivable vs Payable)
   const typeReceivableBtn = document.getElementById('typeReceivableBtn');
   const typePayableBtn = document.getElementById('typePayableBtn');
+  const typeToggleBar = document.getElementById('typeToggleBar');
   const orderTypeInput = document.getElementById('orderType');
   const partyLabel = document.getElementById('orderPartyLabel');
   const partyInput = document.getElementById('orderCustName');
@@ -590,6 +591,7 @@ function setupEventListeners() {
   const modalHeader = document.getElementById('newOrderModalHeader');
   const modalTitle = document.getElementById('newOrderModalTitle');
   const modalSubtitle = document.getElementById('newOrderModalSubtitle');
+  const orderForm = document.getElementById('orderForm');
   const moneySection = document.getElementById('orderMoneySection');
   const totalLabel = document.getElementById('orderTotalLabel');
   const dueLabel = document.getElementById('orderDueLabel');
@@ -599,62 +601,118 @@ function setupEventListeners() {
     if (!orderTypeInput) return;
     orderTypeInput.value = type;
 
+    // Helper to swap input borders & focus rings
+    const formInputs = orderForm ? orderForm.querySelectorAll('input:not([type="hidden"]), select') : [];
+    const formLabels = orderForm ? orderForm.querySelectorAll('label') : [];
+
     if (type === 'payable') {
       // Emerald / Green Theme for "I Owe Others"
       if (modalCard) {
-        modalCard.className = 'bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border-2 border-emerald-400 transition-all';
+        modalCard.className = 'bg-emerald-50 text-emerald-950 rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border-2 border-emerald-400 transition-all duration-200';
       }
       if (modalHeader) {
-        modalHeader.className = 'p-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between transition-colors';
+        modalHeader.className = 'p-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white flex items-center justify-between transition-colors shadow-sm';
       }
       if (modalTitle) modalTitle.textContent = 'I Owe Others (Payable)';
       if (modalSubtitle) modalSubtitle.textContent = 'Record money you owe to a supplier or creditor';
+      if (orderForm) {
+        orderForm.className = 'p-4 space-y-3 overflow-y-auto flex-1 bg-emerald-50 transition-colors';
+      }
+
+      if (typeToggleBar) {
+        typeToggleBar.className = 'grid grid-cols-2 gap-2 bg-emerald-200/70 p-1.5 rounded-2xl transition-colors';
+      }
 
       if (typePayableBtn) {
-        typePayableBtn.className = 'py-2 px-3 text-xs font-extrabold rounded-xl transition bg-emerald-600 text-white shadow-sm flex items-center justify-center gap-1.5';
+        typePayableBtn.className = 'py-2.5 px-3 text-xs font-black rounded-xl transition bg-emerald-600 text-white shadow-md flex items-center justify-center gap-1.5';
         typePayableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span> I Owe Others';
       }
       if (typeReceivableBtn) {
-        typeReceivableBtn.className = 'py-2 px-3 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+        typeReceivableBtn.className = 'py-2.5 px-3 text-xs font-bold rounded-xl transition text-emerald-900 hover:text-emerald-950 flex items-center justify-center gap-1.5';
         typeReceivableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Customer Owes Me';
       }
 
       if (partyLabel) partyLabel.textContent = 'Person / Supplier Name *';
       if (partyInput) partyInput.placeholder = 'e.g. Rashid Wholesale / Leather Supplier';
-      if (moneySection) moneySection.className = 'bg-emerald-50/40 p-3 rounded-2xl border border-emerald-100 space-y-2.5 transition-colors';
+      if (moneySection) moneySection.className = 'bg-white p-3.5 rounded-2xl border-2 border-emerald-300 shadow-sm space-y-2.5 transition-colors';
       if (totalLabel) totalLabel.textContent = 'Total Amount / Invoice (Rs.) *';
-      if (dueLabel) dueLabel.textContent = 'Remaining Balance (You Owe):';
+      if (dueLabel) {
+        dueLabel.className = 'text-emerald-900 font-bold';
+        dueLabel.textContent = 'Remaining Balance (You Owe):';
+      }
+
+      // Input border colors
+      formInputs.forEach(input => {
+        input.classList.remove('border-rose-200', 'focus:ring-rose-500', 'bg-rose-50/30');
+        input.classList.add('border-emerald-200', 'focus:ring-emerald-500');
+        if (input.id === 'orderTotalAmount') {
+          input.classList.add('bg-emerald-50/30');
+        }
+      });
+
+      // Label colors
+      formLabels.forEach(lbl => {
+        lbl.classList.remove('text-rose-950', 'text-slate-700');
+        lbl.classList.add('text-emerald-950');
+      });
+
       if (submitBtn) {
-        submitBtn.className = 'w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-700 text-white font-extrabold rounded-xl shadow-md hover:opacity-95 active:scale-95 transition mt-2';
+        submitBtn.className = 'w-full py-3.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white font-black text-sm rounded-xl shadow-lg hover:opacity-95 active:scale-95 transition mt-2';
         submitBtn.textContent = 'Save Payable (I Owe Others)';
       }
     } else {
       // Rose / Red Theme for "Customer Owes Me"
       if (modalCard) {
-        modalCard.className = 'bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border-2 border-rose-400 transition-all';
+        modalCard.className = 'bg-rose-50 text-rose-950 rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border-2 border-rose-400 transition-all duration-200';
       }
       if (modalHeader) {
-        modalHeader.className = 'p-4 bg-gradient-to-r from-rose-600 to-amber-600 text-white flex items-center justify-between transition-colors';
+        modalHeader.className = 'p-4 bg-gradient-to-r from-rose-600 via-rose-600 to-amber-600 text-white flex items-center justify-between transition-colors shadow-sm';
       }
       if (modalTitle) modalTitle.textContent = 'Customer Owes Me (Receivable)';
       if (modalSubtitle) modalSubtitle.textContent = 'Record customer sale & pending balance';
+      if (orderForm) {
+        orderForm.className = 'p-4 space-y-3 overflow-y-auto flex-1 bg-rose-50 transition-colors';
+      }
+
+      if (typeToggleBar) {
+        typeToggleBar.className = 'grid grid-cols-2 gap-2 bg-rose-200/70 p-1.5 rounded-2xl transition-colors';
+      }
 
       if (typeReceivableBtn) {
-        typeReceivableBtn.className = 'py-2 px-3 text-xs font-extrabold rounded-xl transition bg-rose-600 text-white shadow-sm flex items-center justify-center gap-1.5';
+        typeReceivableBtn.className = 'py-2.5 px-3 text-xs font-black rounded-xl transition bg-rose-600 text-white shadow-md flex items-center justify-center gap-1.5';
         typeReceivableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span> Customer Owes Me';
       }
       if (typePayableBtn) {
-        typePayableBtn.className = 'py-2 px-3 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+        typePayableBtn.className = 'py-2.5 px-3 text-xs font-bold rounded-xl transition text-rose-900 hover:text-rose-950 flex items-center justify-center gap-1.5';
         typePayableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> I Owe Others';
       }
 
       if (partyLabel) partyLabel.textContent = 'Customer Name *';
       if (partyInput) partyInput.placeholder = 'e.g. Tariq Khan';
-      if (moneySection) moneySection.className = 'bg-rose-50/40 p-3 rounded-2xl border border-rose-100 space-y-2.5 transition-colors';
+      if (moneySection) moneySection.className = 'bg-white p-3.5 rounded-2xl border-2 border-rose-300 shadow-sm space-y-2.5 transition-colors';
       if (totalLabel) totalLabel.textContent = 'Total Bill Amount (Rs.) *';
-      if (dueLabel) dueLabel.textContent = 'Remaining Balance (Customer Due):';
+      if (dueLabel) {
+        dueLabel.className = 'text-rose-900 font-bold';
+        dueLabel.textContent = 'Remaining Balance (Customer Due):';
+      }
+
+      // Input border colors
+      formInputs.forEach(input => {
+        input.classList.remove('border-emerald-200', 'focus:ring-emerald-500', 'bg-emerald-50/30');
+        input.classList.add('border-rose-200', 'focus:ring-rose-500');
+        if (input.id === 'orderTotalAmount') {
+          input.classList.add('bg-rose-50/30');
+        }
+      });
+
+      // Label colors
+      formLabels.forEach(lbl => {
+        lbl.classList.remove('text-emerald-950', 'text-slate-700');
+        lbl.classList.add('text-rose-950');
+      });
+
       if (submitBtn) {
-        submitBtn.className = 'w-full py-3 bg-gradient-to-r from-rose-600 to-rose-700 text-white font-extrabold rounded-xl shadow-md hover:opacity-95 active:scale-95 transition mt-2';
+        submitBtn.className = 'w-full py-3.5 bg-gradient-to-r from-rose-600 to-rose-700 text-white font-black text-sm rounded-xl shadow-lg hover:opacity-95 active:scale-95 transition mt-2';
         submitBtn.textContent = 'Save Customer Entry (Owed to Me)';
       }
     }
