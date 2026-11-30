@@ -227,21 +227,27 @@ function renderDaySheet() {
   // Render transaction cards
   dayOrders.forEach(o => {
     const isDue = (Number(o.due) || 0) > 0;
+    const isPayable = (o.type === 'payable');
     const card = document.createElement('div');
     card.className = `p-4 rounded-2xl border transition shadow-sm ${
-      isDue ? 'bg-rose-50/30 border-rose-200' : 'bg-white border-slate-100'
+      !isDue ? 'bg-white border-slate-100' : isPayable ? 'bg-emerald-50/30 border-emerald-200' : 'bg-rose-50/30 border-rose-200'
     }`;
+
+    let statusBadge = '';
+    if (!isDue) {
+      statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Settled / Paid</span>';
+    } else if (isPayable) {
+      statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">You Owe</span>';
+    } else {
+      statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">Customer Owes</span>';
+    }
 
     card.innerHTML = `
       <div class="flex items-start justify-between">
         <div>
           <div class="flex items-center gap-2">
             <h4 class="font-extrabold text-slate-800 text-sm">${escapeHtml(o.custName)}</h4>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
-              isDue ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-100 text-emerald-700'
-            }">
-              ${isDue ? 'Udhaar / Due' : 'Paid in Full'}
-            </span>
+            ${statusBadge}
           </div>
 
           ${o.custPhone ? `
@@ -257,8 +263,8 @@ function renderDaySheet() {
         <div class="text-right">
           <div class="text-xs text-slate-500 font-medium">Total: <span class="font-extrabold text-slate-900">${curr} ${Number(o.total).toLocaleString()}</span></div>
           <div class="text-xs text-emerald-600 font-semibold mt-0.5">Paid: ${curr} ${Number(o.paid).toLocaleString()}</div>
-          <div class="text-xs ${isDue ? 'text-rose-600 font-black' : 'text-slate-400 font-medium'} mt-0.5">
-            ${isDue ? `Due: ${curr} ${Number(o.due).toLocaleString()}` : 'Remaining: 0'}
+          <div class="text-xs ${isDue ? (isPayable ? 'text-emerald-700 font-black' : 'text-rose-600 font-black') : 'text-slate-400 font-medium'} mt-0.5">
+            ${isDue ? (isPayable ? `You Owe: ${curr} ${Number(o.due).toLocaleString()}` : `Due: ${curr} ${Number(o.due).toLocaleString()}`) : 'Remaining: 0'}
           </div>
         </div>
       </div>
@@ -269,8 +275,8 @@ function renderDaySheet() {
       <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 gap-2">
         <div class="flex items-center gap-1.5">
           ${isDue ? `
-            <button onclick="openCollectModal('${o.id}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm active:scale-95 transition flex items-center gap-1">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> Collect Due
+            <button onclick="openCollectModal('${o.id}')" class="px-3 py-1.5 ${isPayable ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'} text-white font-bold text-xs rounded-xl shadow-sm active:scale-95 transition flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg> ${isPayable ? 'Pay Due' : 'Collect Due'}
             </button>
           ` : `
             <span class="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
@@ -301,30 +307,47 @@ function renderKhata() {
   const curr = settings.currency || 'Rs.';
   const searchVal = (document.getElementById('khataSearchInput').value || '').toLowerCase().trim();
 
-  // Compute Total Outstanding Market Dues
-  let totalMarketDues = 0;
-  let duesCount = 0;
+  // Compute Total Money You Owe (Payable) vs Total Market Udhaar (Receivable)
+  let totalPayable = 0;
+  let payableCount = 0;
+  let totalReceivable = 0;
+  let receivableCount = 0;
 
   orders.forEach(o => {
     const due = Number(o.due) || 0;
     if (due > 0) {
-      totalMarketDues += due;
-      duesCount++;
+      if (o.type === 'payable') {
+        totalPayable += due;
+        payableCount++;
+      } else {
+        totalReceivable += due;
+        receivableCount++;
+      }
     }
   });
 
-  document.getElementById('khataTotalDues').textContent = `${curr} ${totalMarketDues.toLocaleString()}`;
-  document.getElementById('khataDuesCount').textContent = `${duesCount} customer(s) with pending balance`;
+  const payableEl = document.getElementById('khataTotalPayable');
+  if (payableEl) payableEl.textContent = `${curr} ${totalPayable.toLocaleString()}`;
+  const payableCountEl = document.getElementById('khataPayableCount');
+  if (payableCountEl) payableCountEl.textContent = `${payableCount} person(s)/supplier(s) you owe`;
+
+  document.getElementById('khataTotalDues').textContent = `${curr} ${totalReceivable.toLocaleString()}`;
+  document.getElementById('khataDuesCount').textContent = `${receivableCount} customer(s) with pending balance`;
 
   // Count filters
+  let countSettled = orders.filter(o => (Number(o.due) || 0) <= 0).length;
   document.getElementById('khataCountAll').textContent = orders.length;
-  document.getElementById('khataCountDue').textContent = duesCount;
-  document.getElementById('khataCountPaid').textContent = orders.length - duesCount;
+  const countPayableEl = document.getElementById('khataCountPayable');
+  if (countPayableEl) countPayableEl.textContent = payableCount;
+  document.getElementById('khataCountDue').textContent = receivableCount;
+  document.getElementById('khataCountPaid').textContent = countSettled;
 
   // Filter
   let filtered = orders.filter(o => {
     const isDue = (Number(o.due) || 0) > 0;
-    if (activeKhataFilter === 'due' && !isDue) return false;
+    const isPayable = (o.type === 'payable');
+    if (activeKhataFilter === 'payable' && (!isDue || !isPayable)) return false;
+    if (activeKhataFilter === 'due' && (!isDue || isPayable)) return false;
     if (activeKhataFilter === 'paid' && isDue) return false;
 
     if (searchVal) {
@@ -359,25 +382,35 @@ function renderKhata() {
 
   filtered.forEach(o => {
     const isDue = (Number(o.due) || 0) > 0;
+    const isPayable = (o.type === 'payable');
     const card = document.createElement('div');
-    card.className = `bg-white rounded-2xl p-4 shadow-sm border transition ${isDue ? 'border-rose-200' : 'border-slate-100'}`;
+    card.className = `bg-white rounded-2xl p-4 shadow-sm border transition ${
+      !isDue ? 'border-slate-100' : isPayable ? 'border-emerald-200 bg-emerald-50/20' : 'border-rose-200 bg-rose-50/20'
+    }`;
+
+    let statusBadge = '';
+    if (!isDue) {
+      statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Settled</span>';
+    } else if (isPayable) {
+      statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">You Owe</span>';
+    } else {
+      statusBadge = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">Customer Owes</span>';
+    }
 
     card.innerHTML = `
       <div class="flex items-start justify-between">
         <div>
           <div class="flex items-center gap-2">
             <h4 class="font-extrabold text-slate-800 text-sm">${escapeHtml(o.custName)}</h4>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isDue ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
-              ${isDue ? 'Udhaar' : 'Paid'}
-            </span>
+            ${statusBadge}
           </div>
           ${o.custPhone ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(o.custPhone)}</p>` : ''}
         </div>
         <div class="text-right">
           <p class="text-[10px] text-slate-400 font-medium">${escapeHtml(o.date)}</p>
           <div class="text-xs text-slate-600 mt-0.5">Total: <span class="font-bold text-slate-900">${curr} ${Number(o.total).toLocaleString()}</span></div>
-          <div class="text-xs ${isDue ? 'text-rose-600 font-extrabold' : 'text-emerald-600 font-bold'}">
-            ${isDue ? `Due: ${curr} ${Number(o.due).toLocaleString()}` : `Paid: ${curr} ${Number(o.paid).toLocaleString()}`}
+          <div class="text-xs ${isDue ? (isPayable ? 'text-emerald-700 font-extrabold' : 'text-rose-600 font-extrabold') : 'text-emerald-600 font-bold'}">
+            ${isDue ? (isPayable ? `You Owe: ${curr} ${Number(o.due).toLocaleString()}` : `Due: ${curr} ${Number(o.due).toLocaleString()}`) : `Paid: ${curr} ${Number(o.paid).toLocaleString()}`}
           </div>
         </div>
       </div>
@@ -388,8 +421,8 @@ function renderKhata() {
         </button>
         <div class="flex items-center gap-2">
           ${isDue ? `
-            <button onclick="openCollectModal('${o.id}')" class="px-2.5 py-1 bg-emerald-600 text-white font-bold text-xs rounded-lg active:scale-95 transition">
-              Collect Due
+            <button onclick="openCollectModal('${o.id}')" class="px-2.5 py-1 ${isPayable ? 'bg-emerald-600' : 'bg-rose-600'} text-white font-bold text-xs rounded-lg active:scale-95 transition">
+              ${isPayable ? 'Pay Due' : 'Collect Due'}
             </button>
           ` : ''}
           ${o.custPhone ? `
@@ -547,6 +580,29 @@ function setupEventListeners() {
 
   document.getElementById('khataSearchInput').addEventListener('input', () => renderKhata());
 
+  // Transaction Type Toggle (Receivable vs Payable)
+  const typeReceivableBtn = document.getElementById('typeReceivableBtn');
+  const typePayableBtn = document.getElementById('typePayableBtn');
+  const orderTypeInput = document.getElementById('orderType');
+  const partyLabel = document.getElementById('orderPartyLabel');
+
+  window.setOrderType = function(type) {
+    if (!orderTypeInput) return;
+    orderTypeInput.value = type;
+    if (type === 'payable') {
+      if (typePayableBtn) typePayableBtn.className = 'py-2 px-3 text-xs font-extrabold rounded-xl transition bg-white text-emerald-700 shadow-sm flex items-center justify-center gap-1.5';
+      if (typeReceivableBtn) typeReceivableBtn.className = 'py-2 px-3 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+      if (partyLabel) partyLabel.textContent = 'Person / Supplier Name *';
+    } else {
+      if (typeReceivableBtn) typeReceivableBtn.className = 'py-2 px-3 text-xs font-extrabold rounded-xl transition bg-white text-rose-600 shadow-sm flex items-center justify-center gap-1.5';
+      if (typePayableBtn) typePayableBtn.className = 'py-2 px-3 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+      if (partyLabel) partyLabel.textContent = 'Customer Name *';
+    }
+  };
+
+  if (typeReceivableBtn) typeReceivableBtn.addEventListener('click', () => window.setOrderType('receivable'));
+  if (typePayableBtn) typePayableBtn.addEventListener('click', () => window.setOrderType('payable'));
+
   // Order Form Dynamic Due Calculation
   const totalInput = document.getElementById('orderTotalAmount');
   const paidInput = document.getElementById('orderPaidAmount');
@@ -576,6 +632,7 @@ function setupEventListeners() {
   // Submit Order Form
   document.getElementById('orderForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    const type = document.getElementById('orderType') ? document.getElementById('orderType').value : 'receivable';
     const custName = document.getElementById('orderCustName').value.trim();
     const custPhone = document.getElementById('orderCustPhone').value.trim();
     const total = parseFloat(document.getElementById('orderTotalAmount').value) || 0;
@@ -587,6 +644,7 @@ function setupEventListeners() {
 
     const newOrder = {
       id: 'ord_' + Date.now(),
+      type: type || 'receivable',
       custName,
       custPhone,
       total,
@@ -750,10 +808,11 @@ function updateSettingsUI() {
 // ==========================================
 // 6. MODALS & ACTIONS
 // ==========================================
-function openNewOrderModal(defaultDate) {
+function openNewOrderModal(defaultDate, defaultType) {
   document.getElementById('orderForm').reset();
   document.getElementById('orderDate').value = defaultDate || selectedDate;
   document.getElementById('orderDueDisplay').textContent = 'Rs. 0';
+  if (window.setOrderType) window.setOrderType(defaultType || 'receivable');
   document.getElementById('newOrderModal').classList.remove('hidden');
 }
 
@@ -765,10 +824,18 @@ window.openCollectModal = function(orderId) {
   const order = orders.find(o => o.id === orderId);
   if (!order) return;
 
+  const isPayable = (order.type === 'payable');
   document.getElementById('collectOrderId').value = order.id;
-  document.getElementById('collectCustomerName').textContent = order.custName;
+  document.getElementById('collectCustomerName').textContent = isPayable ? `To: ${order.custName}` : `Customer: ${order.custName}`;
   document.getElementById('collectCurrentDue').textContent = `Rs. ${Number(order.due).toLocaleString()}`;
   document.getElementById('collectAmount').value = order.due;
+
+  const titleEl = document.getElementById('collectModalTitle');
+  if (titleEl) titleEl.textContent = isPayable ? 'Pay Due Balance' : 'Collect Due Payment';
+
+  const submitBtn = document.getElementById('collectSubmitBtn');
+  if (submitBtn) submitBtn.textContent = isPayable ? 'Confirm Payment Sent' : 'Confirm Payment Received';
+
   document.getElementById('collectPayModal').classList.remove('hidden');
 };
 

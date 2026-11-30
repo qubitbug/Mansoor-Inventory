@@ -240,13 +240,26 @@
     <!-- ================= TAB 2: KHATA (ALL CUSTOMERS & DUES) ================= -->
     <section id="tab-khata" class="tab-content hidden space-y-4">
       
+      <!-- Total Money You Owe to Others (Payable / Dena Hai) Banner in Green -->
+      <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <span class="text-xs font-medium text-emerald-100 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg> Money You Owe to Others (Payable)
+          </span>
+          <div id="khataTotalPayable" class="text-2xl font-black mt-1">Rs. 0</div>
+          <p id="khataPayableCount" class="text-[11px] text-emerald-100 mt-0.5">0 person(s)/supplier(s) you owe</p>
+        </div>
+      </div>
+
       <!-- Total Outstanding Market Dues Banner -->
       <div class="bg-gradient-to-r from-rose-500 to-amber-500 text-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
         <div>
           <span class="text-xs font-medium text-rose-100 flex items-center gap-1">
             <svg class="w-4 h-4 text-rose-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-            </svg> Total Outstanding Market Udhaar
+            </svg> Total Outstanding Market Udhaar (Others Owe You)
           </span>
           <div id="khataTotalDues" class="text-2xl font-black mt-1">Rs. 0</div>
           <p id="khataDuesCount" class="text-[11px] text-rose-100 mt-0.5">0 customer(s) with pending balance</p>
@@ -259,13 +272,14 @@
           <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
           </svg>
-          <input type="text" id="khataSearchInput" placeholder="Search customer name, phone, or shoes..." class="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
+          <input type="text" id="khataSearchInput" placeholder="Search by name or phone..." class="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
         </div>
 
         <div class="flex space-x-1.5 overflow-x-auto scrollbar-hide py-1">
-          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm" data-filter="all">All Records (<span id="khataCountAll">0</span>)</button>
-          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-rose-50 text-rose-700 hover:bg-rose-100" data-filter="due">Pending Udhaar (<span id="khataCountDue">0</span>)</button>
-          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-50 text-emerald-700 hover:bg-emerald-100" data-filter="paid">Fully Paid (<span id="khataCountPaid">0</span>)</button>
+          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm" data-filter="all">All (<span id="khataCountAll">0</span>)</button>
+          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-50 text-emerald-700 hover:bg-emerald-100" data-filter="payable">You Owe (<span id="khataCountPayable">0</span>)</button>
+          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-rose-50 text-rose-700 hover:bg-rose-100" data-filter="due">Others Owe You (<span id="khataCountDue">0</span>)</button>
+          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200" data-filter="paid">Settled (<span id="khataCountPaid">0</span>)</button>
         </div>
       </div>
 
@@ -433,10 +447,21 @@
       <!-- Modal Body -->
       <form id="orderForm" class="p-4 space-y-3 overflow-y-auto flex-1">
         
+        <!-- Transaction Type Toggle -->
+        <input type="hidden" id="orderType" value="receivable">
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl">
+          <button type="button" id="typeReceivableBtn" class="py-2 px-3 text-xs font-extrabold rounded-xl transition bg-white text-rose-600 shadow-sm flex items-center justify-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span> Customer Owes Me
+          </button>
+          <button type="button" id="typePayableBtn" class="py-2 px-3 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> I Owe Others
+          </button>
+        </div>
+
         <!-- Customer Name & Phone -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Name *</label>
+            <label id="orderPartyLabel" class="block text-xs font-semibold text-slate-700 mb-1">Customer Name *</label>
             <input type="text" id="orderCustName" required placeholder="e.g. Tariq Khan" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
           </div>
           <div>
@@ -506,7 +531,7 @@
     <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-100 space-y-3">
       <div class="flex items-center justify-between pb-2 border-b border-slate-100">
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">Collect Due Payment</h3>
+          <h3 id="collectModalTitle" class="font-bold text-slate-800 text-sm">Collect Due Payment</h3>
           <p id="collectCustomerName" class="text-xs text-indigo-600 font-semibold"></p>
         </div>
         <button id="closeCollectModalBtn" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
@@ -533,7 +558,7 @@
           </select>
         </div>
 
-        <button type="submit" class="w-full py-2.5 bg-emerald-600 text-white font-bold text-sm rounded-xl hover:bg-emerald-700 active:scale-95 transition">
+        <button type="submit" id="collectSubmitBtn" class="w-full py-2.5 bg-emerald-600 text-white font-bold text-sm rounded-xl hover:bg-emerald-700 active:scale-95 transition">
           Confirm Payment Received
         </button>
       </form>
