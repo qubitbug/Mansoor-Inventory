@@ -884,9 +884,6 @@ function setupCalculator() {
 // ==========================================
 function setupInstallPrompt() {
   const installBtn = document.getElementById('installAppBtn');
-  const banner = document.getElementById('installBanner');
-  const bannerBtn = document.getElementById('installBannerBtn');
-  const dismissBtn = document.getElementById('dismissInstallBanner');
   const guideModal = document.getElementById('installGuideModal');
   const closeGuideBtn = document.getElementById('closeInstallGuideBtn');
   const gotItBtn = document.getElementById('gotItInstallBtn');
@@ -895,22 +892,15 @@ function setupInstallPrompt() {
 
   if (isStandalone) {
     if (installBtn) installBtn.classList.add('hidden');
-    if (banner) banner.classList.add('hidden');
     return;
   }
 
   if (installBtn) installBtn.classList.remove('hidden');
-  if (banner && !sessionStorage.getItem('dismiss_install_banner')) {
-    banner.classList.remove('hidden');
-  }
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
     if (installBtn) installBtn.classList.remove('hidden');
-    if (banner && !sessionStorage.getItem('dismiss_install_banner')) {
-      banner.classList.remove('hidden');
-    }
   });
 
   function handleInstallClick() {
@@ -918,7 +908,6 @@ function setupInstallPrompt() {
       deferredInstallPrompt.prompt();
       deferredInstallPrompt.userChoice.then((choice) => {
         if (choice.outcome === 'accepted') {
-          if (banner) banner.classList.add('hidden');
           if (installBtn) installBtn.classList.add('hidden');
         }
         deferredInstallPrompt = null;
@@ -929,14 +918,6 @@ function setupInstallPrompt() {
   }
 
   if (installBtn) installBtn.addEventListener('click', handleInstallClick);
-  if (bannerBtn) bannerBtn.addEventListener('click', handleInstallClick);
-
-  if (dismissBtn) {
-    dismissBtn.addEventListener('click', () => {
-      if (banner) banner.classList.add('hidden');
-      sessionStorage.setItem('dismiss_install_banner', 'true');
-    });
-  }
 
   if (closeGuideBtn) {
     closeGuideBtn.addEventListener('click', () => {
