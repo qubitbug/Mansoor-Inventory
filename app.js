@@ -585,19 +585,81 @@ function setupEventListeners() {
   const typePayableBtn = document.getElementById('typePayableBtn');
   const orderTypeInput = document.getElementById('orderType');
   const partyLabel = document.getElementById('orderPartyLabel');
+  const partyInput = document.getElementById('orderCustName');
+  const modalCard = document.getElementById('newOrderModalCard');
+  const modalHeader = document.getElementById('newOrderModalHeader');
+  const modalTitle = document.getElementById('newOrderModalTitle');
+  const modalSubtitle = document.getElementById('newOrderModalSubtitle');
+  const moneySection = document.getElementById('orderMoneySection');
+  const totalLabel = document.getElementById('orderTotalLabel');
+  const dueLabel = document.getElementById('orderDueLabel');
+  const submitBtn = document.getElementById('orderSubmitBtn');
 
   window.setOrderType = function(type) {
     if (!orderTypeInput) return;
     orderTypeInput.value = type;
+
     if (type === 'payable') {
-      if (typePayableBtn) typePayableBtn.className = 'py-2 px-3 text-xs font-extrabold rounded-xl transition bg-white text-emerald-700 shadow-sm flex items-center justify-center gap-1.5';
-      if (typeReceivableBtn) typeReceivableBtn.className = 'py-2 px-3 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+      // Emerald / Green Theme for "I Owe Others"
+      if (modalCard) {
+        modalCard.className = 'bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border-2 border-emerald-400 transition-all';
+      }
+      if (modalHeader) {
+        modalHeader.className = 'p-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between transition-colors';
+      }
+      if (modalTitle) modalTitle.textContent = 'I Owe Others (Payable)';
+      if (modalSubtitle) modalSubtitle.textContent = 'Record money you owe to a supplier or creditor';
+
+      if (typePayableBtn) {
+        typePayableBtn.className = 'py-2 px-3 text-xs font-extrabold rounded-xl transition bg-emerald-600 text-white shadow-sm flex items-center justify-center gap-1.5';
+        typePayableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span> I Owe Others';
+      }
+      if (typeReceivableBtn) {
+        typeReceivableBtn.className = 'py-2 px-3 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+        typeReceivableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Customer Owes Me';
+      }
+
       if (partyLabel) partyLabel.textContent = 'Person / Supplier Name *';
+      if (partyInput) partyInput.placeholder = 'e.g. Rashid Wholesale / Leather Supplier';
+      if (moneySection) moneySection.className = 'bg-emerald-50/40 p-3 rounded-2xl border border-emerald-100 space-y-2.5 transition-colors';
+      if (totalLabel) totalLabel.textContent = 'Total Amount / Invoice (Rs.) *';
+      if (dueLabel) dueLabel.textContent = 'Remaining Balance (You Owe):';
+      if (submitBtn) {
+        submitBtn.className = 'w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-700 text-white font-extrabold rounded-xl shadow-md hover:opacity-95 active:scale-95 transition mt-2';
+        submitBtn.textContent = 'Save Payable (I Owe Others)';
+      }
     } else {
-      if (typeReceivableBtn) typeReceivableBtn.className = 'py-2 px-3 text-xs font-extrabold rounded-xl transition bg-white text-rose-600 shadow-sm flex items-center justify-center gap-1.5';
-      if (typePayableBtn) typePayableBtn.className = 'py-2 px-3 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+      // Rose / Red Theme for "Customer Owes Me"
+      if (modalCard) {
+        modalCard.className = 'bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border-2 border-rose-400 transition-all';
+      }
+      if (modalHeader) {
+        modalHeader.className = 'p-4 bg-gradient-to-r from-rose-600 to-amber-600 text-white flex items-center justify-between transition-colors';
+      }
+      if (modalTitle) modalTitle.textContent = 'Customer Owes Me (Receivable)';
+      if (modalSubtitle) modalSubtitle.textContent = 'Record customer sale & pending balance';
+
+      if (typeReceivableBtn) {
+        typeReceivableBtn.className = 'py-2 px-3 text-xs font-extrabold rounded-xl transition bg-rose-600 text-white shadow-sm flex items-center justify-center gap-1.5';
+        typeReceivableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span> Customer Owes Me';
+      }
+      if (typePayableBtn) {
+        typePayableBtn.className = 'py-2 px-3 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5';
+        typePayableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> I Owe Others';
+      }
+
       if (partyLabel) partyLabel.textContent = 'Customer Name *';
+      if (partyInput) partyInput.placeholder = 'e.g. Tariq Khan';
+      if (moneySection) moneySection.className = 'bg-rose-50/40 p-3 rounded-2xl border border-rose-100 space-y-2.5 transition-colors';
+      if (totalLabel) totalLabel.textContent = 'Total Bill Amount (Rs.) *';
+      if (dueLabel) dueLabel.textContent = 'Remaining Balance (Customer Due):';
+      if (submitBtn) {
+        submitBtn.className = 'w-full py-3 bg-gradient-to-r from-rose-600 to-rose-700 text-white font-extrabold rounded-xl shadow-md hover:opacity-95 active:scale-95 transition mt-2';
+        submitBtn.textContent = 'Save Customer Entry (Owed to Me)';
+      }
     }
+
+    updateDueCalc();
   };
 
   if (typeReceivableBtn) typeReceivableBtn.addEventListener('click', () => window.setOrderType('receivable'));
@@ -613,7 +675,13 @@ function setupEventListeners() {
     const paid = parseFloat(paidInput.value) || 0;
     const due = Math.max(0, total - paid);
     dueDisplay.textContent = `Rs. ${due.toLocaleString()}`;
-    dueDisplay.className = (due > 0) ? 'text-base font-bold text-rose-600' : 'text-base font-bold text-emerald-600';
+    const currentType = document.getElementById('orderType') ? document.getElementById('orderType').value : 'receivable';
+
+    if (currentType === 'payable') {
+      dueDisplay.className = (due > 0) ? 'text-base font-bold text-emerald-700' : 'text-base font-bold text-slate-500';
+    } else {
+      dueDisplay.className = (due > 0) ? 'text-base font-bold text-rose-600' : 'text-base font-bold text-emerald-600';
+    }
   }
 
   totalInput.addEventListener('input', updateDueCalc);

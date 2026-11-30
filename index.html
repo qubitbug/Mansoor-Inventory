@@ -434,12 +434,12 @@
 
   <!-- ================= MODAL 1: NEW TRANSACTION ================= -->
   <div id="newOrderModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+    <div id="newOrderModalCard" class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border-2 border-rose-400 transition-all">
       <!-- Modal Header -->
-      <div class="p-4 bg-indigo-600 text-white flex items-center justify-between">
+      <div id="newOrderModalHeader" class="p-4 bg-gradient-to-r from-rose-600 to-amber-600 text-white flex items-center justify-between transition-colors">
         <div>
-          <h3 class="font-bold text-base">New Transaction Entry</h3>
-          <p class="text-xs text-indigo-100">Record customer purchase and payment</p>
+          <h3 id="newOrderModalTitle" class="font-extrabold text-base">Customer Owes Me (Receivable)</h3>
+          <p id="newOrderModalSubtitle" class="text-xs text-white/90">Record customer sale & pending balance</p>
         </div>
         <button id="closeOrderModalBtn" class="text-white/80 hover:text-white text-2xl font-bold">&times;</button>
       </div>
@@ -449,12 +449,12 @@
         
         <!-- Transaction Type Toggle -->
         <input type="hidden" id="orderType" value="receivable">
-        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl">
-          <button type="button" id="typeReceivableBtn" class="py-2 px-3 text-xs font-extrabold rounded-xl transition bg-white text-rose-600 shadow-sm flex items-center justify-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-rose-500"></span> Customer Owes Me
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl">
+          <button type="button" id="typeReceivableBtn" class="py-2 px-3 text-xs font-extrabold rounded-xl transition bg-rose-600 text-white shadow-sm flex items-center justify-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span> Customer Owes Me
           </button>
           <button type="button" id="typePayableBtn" class="py-2 px-3 text-xs font-bold rounded-xl transition text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> I Owe Others
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> I Owe Others
           </button>
         </div>
 
@@ -462,19 +462,19 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label id="orderPartyLabel" class="block text-xs font-semibold text-slate-700 mb-1">Customer Name *</label>
-            <input type="text" id="orderCustName" required placeholder="e.g. Tariq Khan" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <input type="text" id="orderCustName" required placeholder="e.g. Tariq Khan" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number (WhatsApp)</label>
-            <input type="tel" id="orderCustPhone" placeholder="0300-1234567" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <input type="tel" id="orderCustPhone" placeholder="0300-1234567" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
           </div>
         </div>
 
         <!-- Money fields -->
-        <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100 space-y-2.5">
+        <div id="orderMoneySection" class="bg-rose-50/40 p-3 rounded-2xl border border-rose-100 space-y-2.5 transition-colors">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Total Bill Amount (Rs.) *</label>
-            <input type="number" id="orderTotalAmount" required min="0" step="any" placeholder="0" class="w-full border border-slate-200 rounded-xl p-2.5 text-lg font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <label id="orderTotalLabel" class="block text-xs font-semibold text-slate-700 mb-1">Total Bill Amount (Rs.) *</label>
+            <input type="number" id="orderTotalAmount" required min="0" step="any" placeholder="0" class="w-full border border-slate-200 rounded-xl p-2.5 text-lg font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white">
           </div>
 
           <div>
@@ -486,12 +486,12 @@
                 <button type="button" id="payZeroBtn" class="text-[11px] px-2 py-0.5 bg-rose-100 text-rose-800 font-bold rounded">Full Udhaar</button>
               </div>
             </div>
-            <input type="number" id="orderPaidAmount" min="0" step="any" placeholder="0" class="w-full border border-slate-200 rounded-xl p-2.5 text-lg font-bold text-emerald-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+            <input type="number" id="orderPaidAmount" min="0" step="any" placeholder="0" class="w-full border border-slate-200 rounded-xl p-2.5 text-lg font-bold text-emerald-600 focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white">
           </div>
 
           <!-- Auto calculated balance -->
-          <div class="flex items-center justify-between pt-1 border-t border-slate-200/80 text-xs font-bold">
-            <span class="text-slate-600">Remaining Balance (Udhaar):</span>
+          <div class="flex items-center justify-between pt-1 border-t border-rose-200/80 text-xs font-bold">
+            <span id="orderDueLabel" class="text-slate-700">Remaining Balance (Customer Due):</span>
             <span id="orderDueDisplay" class="text-base text-rose-600">Rs. 0</span>
           </div>
         </div>
@@ -500,11 +500,11 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
-            <input type="date" id="orderDate" required class="w-full border border-slate-200 rounded-xl p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <input type="date" id="orderDate" required class="w-full border border-slate-200 rounded-xl p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
-            <select id="orderPaymentMethod" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <select id="orderPaymentMethod" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
               <option value="Cash">Cash</option>
               <option value="Online / Bank">Online / EasyPaisa / JazzCash</option>
               <option value="Card">Card</option>
@@ -515,12 +515,12 @@
         <!-- Note -->
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Remarks / Note (Optional)</label>
-          <input type="text" id="orderNotes" placeholder="e.g. Promised to pay remaining by Friday" class="w-full border border-slate-200 rounded-xl p-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <input type="text" id="orderNotes" placeholder="e.g. Promised to pay remaining by Friday" class="w-full border border-slate-200 rounded-xl p-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
         </div>
 
         <!-- Submit Button -->
-        <button type="submit" class="w-full py-3 bg-indigo-600 text-white font-bold rounded-xl shadow-md hover:bg-indigo-700 active:scale-95 transition mt-2">
-          Save to Diary
+        <button type="submit" id="orderSubmitBtn" class="w-full py-3 bg-gradient-to-r from-rose-600 to-rose-700 text-white font-extrabold rounded-xl shadow-md hover:opacity-95 active:scale-95 transition mt-2">
+          Save Customer Entry (Owed to Me)
         </button>
       </form>
     </div>
