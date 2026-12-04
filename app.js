@@ -290,9 +290,15 @@ function renderDaySheet() {
           ` : ''}
         </div>
 
-        <button onclick="deleteOrder('${o.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition" title="Delete Entry">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button onclick="openEditOrderModal('${o.id}')" class="px-2.5 py-1.5 text-slate-600 hover:text-indigo-700 bg-slate-100/80 hover:bg-indigo-50 rounded-xl text-xs font-bold transition flex items-center gap-1 active:scale-95" title="Edit Entry">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            Edit
+          </button>
+          <button onclick="deleteOrder('${o.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition" title="Delete Entry">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+        </div>
       </div>
     `;
 
@@ -430,6 +436,10 @@ function renderKhata() {
               WhatsApp
             </button>
           ` : ''}
+          <button onclick="openEditOrderModal('${o.id}')" class="px-2 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 font-bold text-xs rounded-lg active:scale-95 transition flex items-center gap-1" title="Edit Entry">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            Edit
+          </button>
         </div>
       </div>
     `;
@@ -600,6 +610,7 @@ function setupEventListeners() {
   window.setOrderType = function(type) {
     if (!orderTypeInput) return;
     orderTypeInput.value = type;
+    const isEditing = !!(document.getElementById('editOrderId')?.value);
 
     // Helper to swap input borders & focus rings
     const formInputs = orderForm ? orderForm.querySelectorAll('input:not([type="hidden"]), select') : [];
@@ -613,8 +624,8 @@ function setupEventListeners() {
       if (modalHeader) {
         modalHeader.className = 'p-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white flex items-center justify-between transition-colors shadow-sm';
       }
-      if (modalTitle) modalTitle.textContent = 'I Owe Others (Payable)';
-      if (modalSubtitle) modalSubtitle.textContent = 'Record money you owe to a supplier or creditor';
+      if (modalTitle) modalTitle.textContent = isEditing ? 'Edit: I Owe Others (Payable)' : 'I Owe Others (Payable)';
+      if (modalSubtitle) modalSubtitle.textContent = isEditing ? 'Update details for this payable entry' : 'Record money you owe to a supplier or creditor';
       if (orderForm) {
         orderForm.className = 'p-4 space-y-3 overflow-y-auto flex-1 bg-emerald-50 transition-colors';
       }
@@ -658,7 +669,7 @@ function setupEventListeners() {
 
       if (submitBtn) {
         submitBtn.className = 'w-full py-3.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white font-black text-sm rounded-xl shadow-lg hover:opacity-95 active:scale-95 transition mt-2';
-        submitBtn.textContent = 'Save Payable (I Owe Others)';
+        submitBtn.textContent = isEditing ? 'Update Payable Entry' : 'Save Payable (I Owe Others)';
       }
     } else {
       // Rose / Red Theme for "Customer Owes Me"
@@ -668,8 +679,8 @@ function setupEventListeners() {
       if (modalHeader) {
         modalHeader.className = 'p-4 bg-gradient-to-r from-rose-600 via-rose-600 to-amber-600 text-white flex items-center justify-between transition-colors shadow-sm';
       }
-      if (modalTitle) modalTitle.textContent = 'Customer Owes Me (Receivable)';
-      if (modalSubtitle) modalSubtitle.textContent = 'Record customer sale & pending balance';
+      if (modalTitle) modalTitle.textContent = isEditing ? 'Edit: Customer Owes Me' : 'Customer Owes Me (Receivable)';
+      if (modalSubtitle) modalSubtitle.textContent = isEditing ? 'Update details for this customer entry' : 'Record customer sale & pending balance';
       if (orderForm) {
         orderForm.className = 'p-4 space-y-3 overflow-y-auto flex-1 bg-rose-50 transition-colors';
       }
@@ -713,7 +724,7 @@ function setupEventListeners() {
 
       if (submitBtn) {
         submitBtn.className = 'w-full py-3.5 bg-gradient-to-r from-rose-600 to-rose-700 text-white font-black text-sm rounded-xl shadow-lg hover:opacity-95 active:scale-95 transition mt-2';
-        submitBtn.textContent = 'Save Customer Entry (Owed to Me)';
+        submitBtn.textContent = isEditing ? 'Update Customer Entry' : 'Save Customer Entry (Owed to Me)';
       }
     }
 
@@ -755,9 +766,10 @@ function setupEventListeners() {
     updateDueCalc();
   });
 
-  // Submit Order Form
+  // Submit Order Form (Create or Update)
   document.getElementById('orderForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    const editId = document.getElementById('editOrderId') ? document.getElementById('editOrderId').value : '';
     const type = document.getElementById('orderType') ? document.getElementById('orderType').value : 'receivable';
     const custName = document.getElementById('orderCustName').value.trim();
     const custPhone = document.getElementById('orderCustPhone').value.trim();
@@ -768,21 +780,41 @@ function setupEventListeners() {
     const method = document.getElementById('orderPaymentMethod').value;
     const notesText = document.getElementById('orderNotes').value.trim();
 
-    const newOrder = {
-      id: 'ord_' + Date.now(),
-      type: type || 'receivable',
-      custName,
-      custPhone,
-      total,
-      paid,
-      due,
-      date,
-      method,
-      notes: notesText,
-      payments: paid > 0 ? [{ date, amount: paid, method }] : []
-    };
+    if (editId) {
+      const existing = orders.find(o => o.id === editId);
+      if (existing) {
+        const oldPaid = Number(existing.paid) || 0;
+        existing.type = type || 'receivable';
+        existing.custName = custName;
+        existing.custPhone = custPhone;
+        existing.total = total;
+        existing.paid = paid;
+        existing.due = due;
+        existing.date = date;
+        existing.method = method;
+        existing.notes = notesText;
+        if (!existing.payments) existing.payments = [];
+        if (paid !== oldPaid) {
+          existing.payments.push({ date: formatDateYMD(new Date()), amount: paid - oldPaid, method, note: 'Edited' });
+        }
+      }
+    } else {
+      const newOrder = {
+        id: 'ord_' + Date.now(),
+        type: type || 'receivable',
+        custName,
+        custPhone,
+        total,
+        paid,
+        due,
+        date,
+        method,
+        notes: notesText,
+        payments: paid > 0 ? [{ date, amount: paid, method }] : []
+      };
+      orders.unshift(newOrder);
+    }
 
-    orders.unshift(newOrder);
     saveData();
     closeNewOrderModal();
 
@@ -795,6 +827,7 @@ function setupEventListeners() {
     renderCalendar();
     renderDaySheet();
     renderKhata();
+    renderSummary();
   });
 
   // Submit Collect Payment Form
@@ -936,13 +969,37 @@ function updateSettingsUI() {
 // ==========================================
 function openNewOrderModal(defaultDate, defaultType) {
   document.getElementById('orderForm').reset();
+  const editInput = document.getElementById('editOrderId');
+  if (editInput) editInput.value = '';
   document.getElementById('orderDate').value = defaultDate || selectedDate;
   document.getElementById('orderDueDisplay').textContent = 'Rs. 0';
   if (window.setOrderType) window.setOrderType(defaultType || 'receivable');
   document.getElementById('newOrderModal').classList.remove('hidden');
 }
 
+window.openEditOrderModal = function(orderId) {
+  const order = orders.find(o => o.id === orderId);
+  if (!order) return;
+
+  document.getElementById('orderForm').reset();
+  const editInput = document.getElementById('editOrderId');
+  if (editInput) editInput.value = order.id;
+
+  document.getElementById('orderCustName').value = order.custName || '';
+  document.getElementById('orderCustPhone').value = order.custPhone || '';
+  document.getElementById('orderTotalAmount').value = order.total ?? 0;
+  document.getElementById('orderPaidAmount').value = order.paid ?? 0;
+  document.getElementById('orderDate').value = order.date || selectedDate;
+  document.getElementById('orderPaymentMethod').value = order.method || 'Cash';
+  document.getElementById('orderNotes').value = order.notes || '';
+
+  if (window.setOrderType) window.setOrderType(order.type || 'receivable');
+  document.getElementById('newOrderModal').classList.remove('hidden');
+};
+
 function closeNewOrderModal() {
+  const editInput = document.getElementById('editOrderId');
+  if (editInput) editInput.value = '';
   document.getElementById('newOrderModal').classList.add('hidden');
 }
 
