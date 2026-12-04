@@ -270,9 +270,10 @@ function renderDaySheet() {
       </div>
 
       ${o.notes ? `<p class="text-[11px] text-slate-600 bg-white/80 p-2 rounded-xl mt-2.5 border border-slate-100 italic">“${escapeHtml(o.notes)}”</p>` : ''}
+      ${renderCardLastActivity(o)}
 
       <!-- Actions -->
-      <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 gap-2">
+      <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 gap-2 flex-wrap">
         <div class="flex items-center gap-1.5">
           ${isDue ? `
             <button onclick="openCollectModal('${o.id}')" class="px-3 py-1.5 ${isPayable ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'} text-white font-bold text-xs rounded-xl shadow-sm active:scale-95 transition flex items-center gap-1">
@@ -291,6 +292,10 @@ function renderDaySheet() {
         </div>
 
         <div class="flex items-center gap-1.5">
+          <button onclick="openLogModal('${o.id}')" class="px-2.5 py-1.5 text-slate-600 hover:text-indigo-700 bg-slate-100/80 hover:bg-indigo-50 rounded-xl text-xs font-bold transition flex items-center gap-1 active:scale-95" title="View History & Logs">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Logs${(o.logs && o.logs.length) ? ` (${o.logs.length})` : ''}
+          </button>
           <button onclick="openEditOrderModal('${o.id}')" class="px-2.5 py-1.5 text-slate-600 hover:text-indigo-700 bg-slate-100/80 hover:bg-indigo-50 rounded-xl text-xs font-bold transition flex items-center gap-1 active:scale-95" title="Edit Entry">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
             Edit
@@ -421,11 +426,13 @@ function renderKhata() {
         </div>
       </div>
 
-      <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100">
+      ${renderCardLastActivity(o)}
+
+      <div class="flex items-center justify-between pt-2.5 mt-2.5 border-t border-slate-100 gap-2 flex-wrap">
         <button onclick="jumpToDate('${o.date}')" class="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1">
           <span>📅 View on Diary</span>
         </button>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
           ${isDue ? `
             <button onclick="openCollectModal('${o.id}')" class="px-2.5 py-1 ${isPayable ? 'bg-emerald-600' : 'bg-rose-600'} text-white font-bold text-xs rounded-lg active:scale-95 transition">
               ${isPayable ? 'Pay Due' : 'Collect Due'}
@@ -436,6 +443,10 @@ function renderKhata() {
               WhatsApp
             </button>
           ` : ''}
+          <button onclick="openLogModal('${o.id}')" class="px-2 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 font-bold text-xs rounded-lg active:scale-95 transition flex items-center gap-1" title="View History & Logs">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Logs${(o.logs && o.logs.length) ? ` (${o.logs.length})` : ''}
+          </button>
           <button onclick="openEditOrderModal('${o.id}')" class="px-2 py-1 bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 font-bold text-xs rounded-lg active:scale-95 transition flex items-center gap-1" title="Edit Entry">
             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
             Edit
@@ -574,6 +585,10 @@ function setupEventListeners() {
   document.getElementById('closeOrderModalBtn').addEventListener('click', () => closeNewOrderModal());
   document.getElementById('closeCollectModalBtn').addEventListener('click', () => closeCollectModal());
   document.getElementById('closeNoteModalBtn').addEventListener('click', () => closeNewNoteModal());
+  const closeLogBtn = document.getElementById('closeLogModalBtn');
+  if (closeLogBtn) closeLogBtn.addEventListener('click', () => closeLogModal());
+  const closeLogFooterBtn = document.getElementById('closeLogModalFooterBtn');
+  if (closeLogFooterBtn) closeLogFooterBtn.addEventListener('click', () => closeLogModal());
 
   // Khata Filters & Search
   document.querySelectorAll('.khata-filter-pill').forEach(btn => {
@@ -769,6 +784,7 @@ function setupEventListeners() {
   // Submit Order Form (Create or Update)
   document.getElementById('orderForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    const curr = settings.currency || 'Rs.';
     const editId = document.getElementById('editOrderId') ? document.getElementById('editOrderId').value : '';
     const type = document.getElementById('orderType') ? document.getElementById('orderType').value : 'receivable';
     const custName = document.getElementById('orderCustName').value.trim();
@@ -783,7 +799,23 @@ function setupEventListeners() {
     if (editId) {
       const existing = orders.find(o => o.id === editId);
       if (existing) {
+        const oldType = existing.type || 'receivable';
+        const oldTotal = Number(existing.total) || 0;
         const oldPaid = Number(existing.paid) || 0;
+        const oldDue = Number(existing.due) || 0;
+        const changes = [];
+
+        if (oldType !== type) {
+          changes.push(`Type: ${oldType === 'payable' ? 'You Owe' : 'Customer Owes'} → ${type === 'payable' ? 'You Owe' : 'Customer Owes'}`);
+        }
+        if (existing.custName !== custName) changes.push(`Name: "${existing.custName}" → "${custName}"`);
+        if ((existing.custPhone || '') !== custPhone) changes.push(`Phone: "${existing.custPhone || 'None'}" → "${custPhone || 'None'}"`);
+        if (oldTotal !== total) changes.push(`Total: ${curr} ${oldTotal.toLocaleString()} → ${curr} ${total.toLocaleString()}`);
+        if (oldPaid !== paid) changes.push(`Paid: ${curr} ${oldPaid.toLocaleString()} → ${curr} ${paid.toLocaleString()}`);
+        if (existing.date !== date) changes.push(`Date: ${existing.date} → ${date}`);
+        if ((existing.method || 'Cash') !== method) changes.push(`Method: ${existing.method || 'Cash'} → ${method}`);
+        if ((existing.notes || '') !== notesText) changes.push('Note updated');
+
         existing.type = type || 'receivable';
         existing.custName = custName;
         existing.custPhone = custPhone;
@@ -795,10 +827,25 @@ function setupEventListeners() {
         existing.notes = notesText;
         if (!existing.payments) existing.payments = [];
         if (paid !== oldPaid) {
-          existing.payments.push({ date: formatDateYMD(new Date()), amount: paid - oldPaid, method, note: 'Edited' });
+          existing.payments.push({
+            date: formatDateYMD(new Date()),
+            timestamp: new Date().toISOString(),
+            amount: paid - oldPaid,
+            method,
+            note: 'Edited'
+          });
+        }
+
+        if (changes.length > 0) {
+          if (oldDue > 0 && due === 0) {
+            addOrderLog(existing, 'cleared', `Edited & Balance Cleared (${changes.join('; ')})`);
+          } else {
+            addOrderLog(existing, 'edited', `Edited: ${changes.join('; ')}`);
+          }
         }
       }
     } else {
+      const nowIso = new Date().toISOString();
       const newOrder = {
         id: 'ord_' + Date.now(),
         type: type || 'receivable',
@@ -810,8 +857,16 @@ function setupEventListeners() {
         date,
         method,
         notes: notesText,
-        payments: paid > 0 ? [{ date, amount: paid, method }] : []
+        payments: paid > 0 ? [{ date, timestamp: nowIso, amount: paid, method }] : [],
+        logs: []
       };
+      if (due === 0) {
+        addOrderLog(newOrder, 'cleared', `Entry created & cleared (Full Paid: ${curr} ${paid.toLocaleString()} via ${method})`);
+      } else if (paid > 0) {
+        addOrderLog(newOrder, 'created', `Entry created — Total: ${curr} ${total.toLocaleString()}, Paid: ${curr} ${paid.toLocaleString()}, Due: ${curr} ${due.toLocaleString()} (${method})`);
+      } else {
+        addOrderLog(newOrder, 'created', `Entry created (Full Udhaar) — Total: ${curr} ${total.toLocaleString()}, Due: ${curr} ${due.toLocaleString()}`);
+      }
       orders.unshift(newOrder);
     }
 
@@ -833,6 +888,7 @@ function setupEventListeners() {
   // Submit Collect Payment Form
   document.getElementById('collectPayForm').addEventListener('submit', (e) => {
     e.preventDefault();
+    const curr = settings.currency || 'Rs.';
     const orderId = document.getElementById('collectOrderId').value;
     const payAmt = parseFloat(document.getElementById('collectAmount').value) || 0;
     const method = document.getElementById('collectMethod').value;
@@ -842,14 +898,24 @@ function setupEventListeners() {
     if (!order) return;
 
     if (payAmt > 0) {
+      const nowIso = new Date().toISOString();
       order.paid = (Number(order.paid) || 0) + payAmt;
       order.due = Math.max(0, (Number(order.total) || 0) - order.paid);
       if (!order.payments) order.payments = [];
       order.payments.push({
         date: todayStr,
+        timestamp: nowIso,
         amount: payAmt,
         method
       });
+
+      const isPayable = (order.type === 'payable');
+      const verb = isPayable ? 'Paid' : 'Collected';
+      if (order.due === 0) {
+        addOrderLog(order, 'cleared', `${verb} ${curr} ${payAmt.toLocaleString()} (${method}) — Balance Cleared!`);
+      } else {
+        addOrderLog(order, 'payment', `${verb} ${curr} ${payAmt.toLocaleString()} (${method}) — Remaining Due: ${curr} ${order.due.toLocaleString()}`);
+      }
 
       saveData();
       closeCollectModal();
@@ -1183,6 +1249,138 @@ function setupInstallPrompt() {
 }
 
 // Helpers
+function addOrderLog(order, action, text) {
+  if (!order.logs) order.logs = [];
+  order.logs.push({
+    timestamp: new Date().toISOString(),
+    action,
+    text
+  });
+}
+
+function formatLogDateTime(ts) {
+  if (!ts) return 'Unknown time';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ts)) {
+    const d = new Date(ts + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return String(ts);
+  return d.toLocaleString('en-US', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  });
+}
+
+function renderCardLastActivity(order) {
+  const logs = order.logs || [];
+  if (logs.length === 0) return '';
+  const latest = logs[logs.length - 1];
+  const formattedTime = formatLogDateTime(latest.timestamp);
+  const labelMap = {
+    cleared: 'Cleared',
+    payment: 'Last Payment',
+    edited: 'Last Edited',
+    created: 'Recorded'
+  };
+  const label = labelMap[latest.action] || 'Updated';
+  const colorClass = latest.action === 'cleared'
+    ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+    : 'text-slate-500 bg-slate-50 border-slate-100';
+
+  return `<div class="mt-2 px-2.5 py-1 rounded-lg border text-[10px] font-semibold flex items-center justify-between ${colorClass}">
+    <span>${latest.action === 'cleared' ? '✅' : '🕒'} ${label}: ${escapeHtml(formattedTime)}</span>
+    <button type="button" onclick="openLogModal('${order.id}')" class="underline font-bold ml-2">View Logs</button>
+  </div>`;
+}
+
+window.openLogModal = function(orderId) {
+  const order = orders.find(o => o.id === orderId);
+  if (!order) return;
+
+  const curr = settings.currency || 'Rs.';
+  const isPayable = (order.type === 'payable');
+  const isDue = (Number(order.due) || 0) > 0;
+
+  document.getElementById('logModalSubtitle').textContent = `${order.custName}${order.custPhone ? ' • ' + order.custPhone : ''}`;
+  document.getElementById('logModalSummary').innerHTML = `
+    <div>
+      <span class="text-slate-500">Total:</span> <strong class="text-slate-900">${curr} ${Number(order.total).toLocaleString()}</strong>
+      <span class="mx-1.5 text-slate-300">|</span>
+      <span class="text-slate-500">Paid:</span> <strong class="text-emerald-600">${curr} ${Number(order.paid).toLocaleString()}</strong>
+    </div>
+    <span class="font-extrabold px-2 py-0.5 rounded-full ${isDue ? (isPayable ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700') : 'bg-emerald-100 text-emerald-700'}">
+      ${isDue ? (isPayable ? `You Owe: ${curr} ${Number(order.due).toLocaleString()}` : `Due: ${curr} ${Number(order.due).toLocaleString()}`) : 'Cleared'}
+    </span>
+  `;
+
+  // Use stored logs, or synthesize fallback from legacy date & payments
+  let entries = (order.logs && order.logs.length > 0) ? [...order.logs] : [];
+  if (entries.length === 0) {
+    entries.push({
+      timestamp: order.date,
+      action: 'created',
+      text: `Entry recorded — Total: ${curr} ${Number(order.total).toLocaleString()} (${order.method || 'Cash'})`
+    });
+    if (order.payments && order.payments.length > 0) {
+      order.payments.forEach(p => {
+        entries.push({
+          timestamp: p.timestamp || p.date,
+          action: 'payment',
+          text: `Payment of ${curr} ${Number(p.amount).toLocaleString()} (${p.method || 'Cash'})${p.note ? ' — ' + p.note : ''}`
+        });
+      });
+    }
+    if (!isDue) {
+      entries.push({
+        timestamp: (order.payments && order.payments.length > 0) ? (order.payments[order.payments.length - 1].timestamp || order.payments[order.payments.length - 1].date) : order.date,
+        action: 'cleared',
+        text: 'Balance Cleared / Settled'
+      });
+    }
+  }
+
+  // Show newest first so latest clear/edit/payment is at the top
+  entries.reverse();
+
+  const listEl = document.getElementById('recordLogList');
+  listEl.innerHTML = '';
+
+  const badgeStyles = {
+    created: { label: 'CREATED', cls: 'bg-indigo-100 text-indigo-700', dot: 'bg-indigo-500' },
+    payment: { label: 'PAYMENT', cls: 'bg-sky-100 text-sky-700', dot: 'bg-sky-500' },
+    edited:  { label: 'EDITED',  cls: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500' },
+    cleared: { label: 'CLEARED', cls: 'bg-emerald-100 text-emerald-800', dot: 'bg-emerald-500' }
+  };
+
+  entries.forEach((entry, idx) => {
+    const style = badgeStyles[entry.action] || badgeStyles.edited;
+    const item = document.createElement('div');
+    item.className = 'relative pl-6 pb-3 ' + (idx < entries.length - 1 ? 'border-l-2 border-slate-200 ml-2' : 'ml-2');
+    item.innerHTML = `
+      <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full ring-4 ring-white ${style.dot}"></span>
+      <div class="bg-slate-50 border border-slate-100 rounded-xl p-2.5">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${style.cls}">${style.label}</span>
+          <span class="text-[11px] font-semibold text-slate-500">${escapeHtml(formatLogDateTime(entry.timestamp))}</span>
+        </div>
+        <p class="text-xs text-slate-700 font-medium leading-snug">${escapeHtml(entry.text)}</p>
+      </div>
+    `;
+    listEl.appendChild(item);
+  });
+
+  document.getElementById('recordLogModal').classList.remove('hidden');
+};
+
+function closeLogModal() {
+  document.getElementById('recordLogModal').classList.add('hidden');
+}
+
 function formatDateYMD(d) {
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
