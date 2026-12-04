@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mansoor-shoes-v13';
+const CACHE_NAME = 'mansoor-shoes-v14';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const ASSETS_TO_CACHE = [
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
+  './Gemini_Generated_Gif_p3bzkop3bzkop3bz.gif',
   'https://cdn.tailwindcss.com'
 ];
 

@@ -687,14 +687,15 @@
   </div>
 
   <!-- ================= DEBT SETTLED CELEBRATION OVERLAY ================= -->
-  <div id="settledCelebrationModal" class="hidden fixed inset-0 z-[60] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
-    <div class="animate-settled-pop bg-white rounded-3xl max-w-xs w-full p-6 text-center shadow-2xl border-2 border-emerald-400 relative overflow-hidden">
-      <div class="relative mx-auto w-28 h-28 flex items-center justify-center">
-        <span class="animate-confetti-1 absolute -left-2 top-4 text-xl select-none">🎉</span>
-        <span class="animate-confetti-2 absolute -right-2 top-2 text-xl select-none">✨</span>
-        <span class="animate-confetti-3 absolute left-1/2 -top-2 text-lg select-none">💚</span>
-        <div class="w-24 h-24 rounded-full bg-gradient-to-br from-emerald-100 to-indigo-100 border-4 border-emerald-400 shadow-lg flex items-center justify-center overflow-hidden">
-          <img src="./logo.png" alt="Settled!" class="w-22 h-22 object-contain animate-avatar-nod">
+  <div id="settledCelebrationModal" class="hidden fixed inset-0 z-[60] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <canvas id="fireworksCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+    <div class="animate-settled-pop bg-white rounded-3xl max-w-xs w-full p-6 text-center shadow-2xl border-2 border-emerald-400 relative overflow-visible z-10">
+      <span class="animate-confetti-1 absolute -left-4 -top-4 text-3xl select-none">🎉</span>
+      <span class="animate-confetti-2 absolute -right-4 -top-4 text-3xl select-none" style="transform: scaleX(-1);">🎊</span>
+      <div class="relative mx-auto w-32 h-32 flex items-center justify-center">
+        <span class="animate-confetti-3 absolute left-1/2 -top-3 text-xl select-none">✨</span>
+        <div class="w-28 h-28 rounded-full bg-gradient-to-br from-emerald-100 to-indigo-100 border-4 border-emerald-400 shadow-lg flex items-center justify-center overflow-hidden">
+          <img id="settledGifImg" src="./Gemini_Generated_Gif_p3bzkop3bzkop3bz.gif" alt="Settled!" class="w-full h-full object-cover">
         </div>
       </div>
       <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black tracking-wide">

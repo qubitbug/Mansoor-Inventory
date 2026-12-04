@@ -1252,19 +1252,88 @@ function setupInstallPrompt() {
 
 // Helpers
 let settledTimer = null;
+let fireworksRaf = null;
+
+function launchFireworks() {
+  const canvas = document.getElementById('fireworksCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ['#10b981', '#f59e0b', '#ec4899', '#6366f1', '#22d3ee', '#f43f5e'];
+  const particles = [];
+
+  function spawnBurst(cx, cy, count) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+      const speed = 2.5 + Math.random() * 5.5;
+      particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.5,
+        size: 3 + Math.random() * 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        alpha: 1,
+        decay: 0.014 + Math.random() * 0.012
+      });
+    }
+  }
+
+  const w = canvas.width;
+  const h = canvas.height;
+  spawnBurst(w * 0.25, h * 0.3, 28);
+  spawnBurst(w * 0.75, h * 0.3, 28);
+  setTimeout(() => spawnBurst(w * 0.5, h * 0.22, 34), 350);
+  setTimeout(() => spawnBurst(w * 0.3, h * 0.65, 24), 700);
+  setTimeout(() => spawnBurst(w * 0.7, h * 0.65, 24), 900);
+
+  if (fireworksRaf) cancelAnimationFrame(fireworksRaf);
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.12;
+      p.alpha -= p.decay;
+      if (p.alpha <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (particles.length > 0) {
+      fireworksRaf = requestAnimationFrame(tick);
+    } else {
+      fireworksRaf = null;
+    }
+  }
+  fireworksRaf = requestAnimationFrame(tick);
+}
+
 function showSettledAnimation(partyName, subText) {
   const modal = document.getElementById('settledCelebrationModal');
   if (!modal) return;
   const nameEl = document.getElementById('settledPartyName');
   const subEl = document.getElementById('settledSubText');
+  const gifEl = document.getElementById('settledGifImg');
   if (nameEl) nameEl.textContent = partyName || 'Account Settled';
   if (subEl) subEl.textContent = subText || 'Balance cleared!';
+  if (gifEl) gifEl.src = `./Gemini_Generated_Gif_p3bzkop3bzkop3bz.gif?t=${Date.now()}`;
 
   modal.classList.remove('hidden');
+  launchFireworks();
   if (settledTimer) clearTimeout(settledTimer);
   settledTimer = setTimeout(() => {
     modal.classList.add('hidden');
-  }, 2600);
+  }, 3000);
 }
 
 function addOrderLog(order, action, text) {
