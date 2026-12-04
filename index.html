@@ -48,6 +48,28 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    @keyframes settledPop {
+      0% { transform: scale(0.5) translateY(30px); opacity: 0; }
+      55% { transform: scale(1.08) translateY(-6px); opacity: 1; }
+      75% { transform: scale(0.97) translateY(2px); }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    @keyframes avatarNod {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+      25% { transform: translateY(-10px) rotate(-4deg) scale(1.06); }
+      50% { transform: translateY(0) rotate(4deg) scale(1.04); }
+      75% { transform: translateY(-6px) rotate(-2deg) scale(1.05); }
+    }
+    @keyframes confettiFloat {
+      0% { transform: translateY(0) scale(0.6) rotate(0deg); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translateY(-65px) scale(1.15) rotate(25deg); opacity: 0; }
+    }
+    .animate-settled-pop { animation: settledPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-avatar-nod { animation: avatarNod 0.9s ease-in-out infinite; }
+    .animate-confetti-1 { animation: confettiFloat 1.4s ease-out infinite; }
+    .animate-confetti-2 { animation: confettiFloat 1.6s ease-out 0.25s infinite; }
+    .animate-confetti-3 { animation: confettiFloat 1.5s ease-out 0.45s infinite; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans pb-24">
@@ -661,6 +683,25 @@
           Close History
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= DEBT SETTLED CELEBRATION OVERLAY ================= -->
+  <div id="settledCelebrationModal" class="hidden fixed inset-0 z-[60] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <div class="animate-settled-pop bg-white rounded-3xl max-w-xs w-full p-6 text-center shadow-2xl border-2 border-emerald-400 relative overflow-hidden">
+      <div class="relative mx-auto w-28 h-28 flex items-center justify-center">
+        <span class="animate-confetti-1 absolute -left-2 top-4 text-xl select-none">🎉</span>
+        <span class="animate-confetti-2 absolute -right-2 top-2 text-xl select-none">✨</span>
+        <span class="animate-confetti-3 absolute left-1/2 -top-2 text-lg select-none">💚</span>
+        <div class="w-24 h-24 rounded-full bg-gradient-to-br from-emerald-100 to-indigo-100 border-4 border-emerald-400 shadow-lg flex items-center justify-center overflow-hidden">
+          <img src="./logo.png" alt="Settled!" class="w-22 h-22 object-contain animate-avatar-nod">
+        </div>
+      </div>
+      <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black tracking-wide">
+        <span>✅</span> DEBT SETTLED!
+      </div>
+      <h3 id="settledPartyName" class="font-extrabold text-slate-900 text-base mt-2"></h3>
+      <p id="settledSubText" class="text-xs text-slate-500 font-medium mt-0.5"></p>
     </div>
   </div>
 

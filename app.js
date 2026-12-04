@@ -839,6 +839,7 @@ function setupEventListeners() {
         if (changes.length > 0) {
           if (oldDue > 0 && due === 0) {
             addOrderLog(existing, 'cleared', `Edited & Balance Cleared (${changes.join('; ')})`);
+            showSettledAnimation(custName, `Balance cleared (${curr} ${total.toLocaleString()})`);
           } else {
             addOrderLog(existing, 'edited', `Edited: ${changes.join('; ')}`);
           }
@@ -913,6 +914,7 @@ function setupEventListeners() {
       const verb = isPayable ? 'Paid' : 'Collected';
       if (order.due === 0) {
         addOrderLog(order, 'cleared', `${verb} ${curr} ${payAmt.toLocaleString()} (${method}) — Balance Cleared!`);
+        showSettledAnimation(order.custName, `${verb} ${curr} ${payAmt.toLocaleString()} • All Clear!`);
       } else {
         addOrderLog(order, 'payment', `${verb} ${curr} ${payAmt.toLocaleString()} (${method}) — Remaining Due: ${curr} ${order.due.toLocaleString()}`);
       }
@@ -1249,6 +1251,22 @@ function setupInstallPrompt() {
 }
 
 // Helpers
+let settledTimer = null;
+function showSettledAnimation(partyName, subText) {
+  const modal = document.getElementById('settledCelebrationModal');
+  if (!modal) return;
+  const nameEl = document.getElementById('settledPartyName');
+  const subEl = document.getElementById('settledSubText');
+  if (nameEl) nameEl.textContent = partyName || 'Account Settled';
+  if (subEl) subEl.textContent = subText || 'Balance cleared!';
+
+  modal.classList.remove('hidden');
+  if (settledTimer) clearTimeout(settledTimer);
+  settledTimer = setTimeout(() => {
+    modal.classList.add('hidden');
+  }, 2600);
+}
+
 function addOrderLog(order, action, text) {
   if (!order.logs) order.logs = [];
   order.logs.push({
