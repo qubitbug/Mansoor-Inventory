@@ -5,6 +5,7 @@
 // App State
 let orders = [];
 let notes = [];
+let customers = [];
 let settings = {
   storeName: 'Mansoor Shoes',
   currency: 'Rs.'
@@ -22,6 +23,7 @@ let deferredInstallPrompt = null;
 const STORAGE_KEYS = {
   ORDERS: 'mansoor_shoes_orders_v2',
   NOTES: 'mansoor_shoes_notes_v2',
+  CUSTOMERS: 'mansoor_shoes_customers_v1',
   SETTINGS: 'mansoor_shoes_settings_v2'
 };
 
@@ -33,6 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderDaySheet();
   renderKhata();
   renderSummary();
+  updateCustomersCountBadge();
   updateSettingsUI();
   registerServiceWorker();
 });
@@ -50,11 +53,15 @@ function loadData() {
   try {
     const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
     const savedNotes = localStorage.getItem(STORAGE_KEYS.NOTES);
+    const savedCustomers = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
     const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
 
     if (savedOrders) orders = JSON.parse(savedOrders);
     if (savedNotes) notes = JSON.parse(savedNotes);
+    if (savedCustomers) customers = JSON.parse(savedCustomers);
     if (savedSettings) settings = { ...settings, ...JSON.parse(savedSettings) };
+
+    syncCustomersFromOrders();
   } catch (e) {
     console.error('Error loading data:', e);
   }
@@ -64,6 +71,7 @@ function saveData() {
   try {
     localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
     localStorage.setItem(STORAGE_KEYS.NOTES, JSON.stringify(notes));
+    localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(customers));
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
   } catch (e) {
     console.error('Error saving data:', e);
@@ -605,6 +613,59 @@ function setupEventListeners() {
 
   document.getElementById('khataSearchInput').addEventListener('input', () => renderKhata());
 
+  // Customers Directory & New Customer Modal
+  const openCustBtn = document.getElementById('openCustomersModalBtn');
+  if (openCustBtn) openCustBtn.addEventListener('click', () => openCustomersModal());
+  const closeCustBtn = document.getElementById('closeCustomersModalBtn');
+  if (closeCustBtn) closeCustBtn.addEventListener('click', () => closeCustomersModal());
+  const custSearchInput = document.getElementById('customerSearchInput');
+  if (custSearchInput) custSearchInput.addEventListener('input', () => renderCustomersList());
+  const openAddCustBtn = document.getElementById('openAddCustomerModalBtn');
+  if (openAddCustBtn) openAddCustBtn.addEventListener('click', () => openNewCustomerModal(false));
+  const custModalAddBtn = document.getElementById('customersModalAddBtn');
+  if (custModalAddBtn) custModalAddBtn.addEventListener('click', () => openNewCustomerModal(false));
+  const openNewCustFromOrderBtn = document.getElementById('openNewCustomerFromOrderBtn');
+  if (openNewCustFromOrderBtn) openNewCustFromOrderBtn.addEventListener('click', () => openNewCustomerModal(true));
+  const closeNewCustBtn = document.getElementById('closeNewCustomerModalBtn');
+  if (closeNewCustBtn) closeNewCustBtn.addEventListener('click', () => closeNewCustomerModal());
+
+  const orderCustSelect = document.getElementById('orderCustomerSelect');
+  if (orderCustSelect) {
+    orderCustSelect.addEventListener('change', (e) => {
+      const cId = e.target.value;
+      if (!cId) return;
+      const cust = customers.find(c => c.id === cId);
+      if (cust) {
+        document.getElementById('orderCustName').value = cust.name || '';
+        document.getElementById('orderCustPhone').value = cust.phone || '';
+      }
+    });
+  }
+
+  const newCustForm = document.getElementById('newCustomerForm');
+  if (newCustForm) {
+    newCustForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newCustName').value.trim();
+      const phone = document.getElementById('newCustPhone').value.trim();
+      if (!name) return;
+
+      const cust = upsertCustomer(name, phone);
+      saveData();
+      updateCustomersCountBadge();
+      populateCustomerSelect(cust.id);
+      renderCustomersList();
+      closeNewCustomerModal();
+
+      if (addingCustomerFromOrder) {
+        document.getElementById('orderCustName').value = cust.name;
+        document.getElementById('orderCustPhone').value = cust.phone || '';
+        const sel = document.getElementById('orderCustomerSelect');
+        if (sel) sel.value = cust.id;
+      }
+    });
+  }
+
   // Transaction Type Toggle (Receivable vs Payable)
   const typeReceivableBtn = document.getElementById('typeReceivableBtn');
   const typePayableBtn = document.getElementById('typePayableBtn');
@@ -871,7 +932,9 @@ function setupEventListeners() {
       orders.unshift(newOrder);
     }
 
+    upsertCustomer(custName, custPhone);
     saveData();
+    updateCustomersCountBadge();
     closeNewOrderModal();
 
     // Select that date on calendar
@@ -1039,6 +1102,7 @@ function openNewOrderModal(defaultDate, defaultType) {
   document.getElementById('orderForm').reset();
   const editInput = document.getElementById('editOrderId');
   if (editInput) editInput.value = '';
+  populateCustomerSelect('');
   document.getElementById('orderDate').value = defaultDate || selectedDate;
   document.getElementById('orderDueDisplay').textContent = 'Rs. 0';
   if (window.setOrderType) window.setOrderType(defaultType || 'receivable');
@@ -1052,6 +1116,9 @@ window.openEditOrderModal = function(orderId) {
   document.getElementById('orderForm').reset();
   const editInput = document.getElementById('editOrderId');
   if (editInput) editInput.value = order.id;
+
+  const matchedCust = customers.find(c => c.name.toLowerCase() === (order.custName || '').trim().toLowerCase());
+  populateCustomerSelect(matchedCust ? matchedCust.id : '');
 
   document.getElementById('orderCustName').value = order.custName || '';
   document.getElementById('orderCustPhone').value = order.custPhone || '';
@@ -1467,6 +1534,142 @@ window.openLogModal = function(orderId) {
 function closeLogModal() {
   document.getElementById('recordLogModal').classList.add('hidden');
 }
+
+// ==========================================
+// CUSTOMERS DIRECTORY
+// ==========================================
+let addingCustomerFromOrder = false;
+
+function upsertCustomer(name, phone) {
+  const cleanName = (name || '').trim();
+  const cleanPhone = (phone || '').trim();
+  if (!cleanName) return null;
+
+  let existing = customers.find(c => c.name.toLowerCase() === cleanName.toLowerCase());
+  if (existing) {
+    if (cleanPhone && !existing.phone) existing.phone = cleanPhone;
+    return existing;
+  }
+
+  const newCust = {
+    id: 'cust_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+    name: cleanName,
+    phone: cleanPhone,
+    createdAt: new Date().toISOString()
+  };
+  customers.push(newCust);
+  customers.sort((a, b) => a.name.localeCompare(b.name));
+  return newCust;
+}
+
+function syncCustomersFromOrders() {
+  let added = false;
+  orders.forEach(o => {
+    const cleanName = (o.custName || '').trim();
+    if (!cleanName) return;
+    const exists = customers.some(c => c.name.toLowerCase() === cleanName.toLowerCase());
+    if (!exists) {
+      upsertCustomer(cleanName, o.custPhone || '');
+      added = true;
+    }
+  });
+  if (added) saveData();
+}
+
+function updateCustomersCountBadge() {
+  const badge = document.getElementById('customersCountBadge');
+  if (badge) badge.textContent = customers.length;
+}
+
+function populateCustomerSelect(selectedId) {
+  const sel = document.getElementById('orderCustomerSelect');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">-- Select a customer or type new below --</option>';
+  customers.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = c.phone ? `${c.name} (${c.phone})` : c.name;
+    if (selectedId && c.id === selectedId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function openCustomersModal() {
+  const searchEl = document.getElementById('customerSearchInput');
+  if (searchEl) searchEl.value = '';
+  renderCustomersList();
+  document.getElementById('customersModal').classList.remove('hidden');
+}
+
+function closeCustomersModal() {
+  document.getElementById('customersModal').classList.add('hidden');
+}
+
+function openNewCustomerModal(fromOrder) {
+  addingCustomerFromOrder = !!fromOrder;
+  document.getElementById('newCustomerForm').reset();
+  document.getElementById('newCustomerModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('newCustName')?.focus(), 50);
+}
+
+function closeNewCustomerModal() {
+  document.getElementById('newCustomerModal').classList.add('hidden');
+}
+
+function renderCustomersList() {
+  const container = document.getElementById('customersListContainer');
+  if (!container) return;
+  const searchVal = (document.getElementById('customerSearchInput')?.value || '').toLowerCase().trim();
+  const curr = settings.currency || 'Rs.';
+
+  const filtered = customers.filter(c => {
+    if (!searchVal) return true;
+    return c.name.toLowerCase().includes(searchVal) || (c.phone || '').toLowerCase().includes(searchVal);
+  });
+
+  container.innerHTML = '';
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="p-6 text-center text-slate-400">
+        <p class="text-xs font-bold text-slate-600">No customers found</p>
+        <p class="text-[11px] mt-1">Tap "+ New" above to add a customer.</p>
+      </div>
+    `;
+    return;
+  }
+
+  filtered.forEach(c => {
+    const custOrders = orders.filter(o => (o.custName || '').trim().toLowerCase() === c.name.toLowerCase());
+    const pendingDue = custOrders.reduce((sum, o) => sum + ((o.type !== 'payable' ? Number(o.due) : 0) || 0), 0);
+
+    const row = document.createElement('div');
+    row.className = 'p-3 rounded-2xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2';
+    row.innerHTML = `
+      <div class="min-w-0">
+        <h4 class="font-extrabold text-slate-800 text-sm truncate">${escapeHtml(c.name)}</h4>
+        <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+          ${c.phone ? `<span>${escapeHtml(c.phone)}</span><span>•</span>` : ''}
+          <span>${custOrders.length} entry(s)</span>
+          ${pendingDue > 0 ? `<span class="text-rose-600 font-bold">• Due: ${curr} ${pendingDue.toLocaleString()}</span>` : ''}
+        </div>
+      </div>
+      <button type="button" onclick="selectCustomerForTransaction('${c.id}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm active:scale-95 transition shrink-0">
+        + Add Entry
+      </button>
+    `;
+    container.appendChild(row);
+  });
+}
+
+window.selectCustomerForTransaction = function(customerId) {
+  const cust = customers.find(c => c.id === customerId);
+  if (!cust) return;
+  closeCustomersModal();
+  openNewOrderModal(selectedDate, 'receivable');
+  populateCustomerSelect(cust.id);
+  document.getElementById('orderCustName').value = cust.name || '';
+  document.getElementById('orderCustPhone').value = cust.phone || '';
+};
 
 function formatDateYMD(d) {
   const year = d.getFullYear();
