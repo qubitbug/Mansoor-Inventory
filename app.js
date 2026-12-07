@@ -1745,6 +1745,22 @@ window.openCustomerDetailModal = function(customerId) {
     </div>
   `;
 
+  const dueOrder = custOrders.find(o => (Number(o.due) || 0) > 0);
+  const collectBtn = document.getElementById('custDetailCollectBtn');
+  if (collectBtn) {
+    if (dueOrder) {
+      const isPayable = (dueOrder.type === 'payable');
+      collectBtn.className = `px-3 py-1.5 ${isPayable ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'} text-white font-bold text-xs rounded-xl shadow-sm active:scale-95 transition`;
+      collectBtn.textContent = isPayable ? 'Pay Due' : '+ Collect Due';
+      collectBtn.onclick = () => {
+        closeCustomerDetailModal();
+        window.openCollectModal(dueOrder.id);
+      };
+    } else {
+      collectBtn.classList.add('hidden');
+    }
+  }
+
   document.getElementById('custDetailTxCount').textContent = 'History & Logs';
   const listEl = document.getElementById('custDetailTxList');
   listEl.innerHTML = '';
