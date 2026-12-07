@@ -628,6 +628,20 @@ function setupEventListeners() {
   if (openNewCustFromOrderBtn) openNewCustFromOrderBtn.addEventListener('click', () => openNewCustomerModal(true));
   const closeNewCustBtn = document.getElementById('closeNewCustomerModalBtn');
   if (closeNewCustBtn) closeNewCustBtn.addEventListener('click', () => closeNewCustomerModal());
+  const closeCustDetailBtn = document.getElementById('closeCustomerDetailBtn');
+  if (closeCustDetailBtn) closeCustDetailBtn.addEventListener('click', () => closeCustomerDetailModal());
+  const backToCustBtn = document.getElementById('backToCustomersBtn');
+  if (backToCustBtn) backToCustBtn.addEventListener('click', () => {
+    closeCustomerDetailModal();
+    openCustomersModal();
+  });
+  const custDetailAddBtn = document.getElementById('custDetailAddTxBtn');
+  if (custDetailAddBtn) custDetailAddBtn.addEventListener('click', () => {
+    if (activeDetailCustomerId) {
+      closeCustomerDetailModal();
+      window.selectCustomerForTransaction(activeDetailCustomerId);
+    }
+  });
 
   const orderCustSelect = document.getElementById('orderCustomerSelect');
   if (orderCustSelect) {
@@ -1643,23 +1657,115 @@ function renderCustomersList() {
     const pendingDue = custOrders.reduce((sum, o) => sum + ((o.type !== 'payable' ? Number(o.due) : 0) || 0), 0);
 
     const row = document.createElement('div');
-    row.className = 'p-3 rounded-2xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2';
+    row.className = 'p-3 rounded-2xl border border-slate-100 bg-slate-50/70 hover:bg-indigo-50/50 hover:border-indigo-200 flex items-center justify-between gap-2 cursor-pointer transition';
+    row.onclick = () => window.openCustomerDetailModal(c.id);
     row.innerHTML = `
-      <div class="min-w-0">
+      <div class="min-w-0 flex-1">
         <h4 class="font-extrabold text-slate-800 text-sm truncate">${escapeHtml(c.name)}</h4>
-        <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+        <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
           ${c.phone ? `<span>${escapeHtml(c.phone)}</span><span>•</span>` : ''}
-          <span>${custOrders.length} entry(s)</span>
+          <span>${custOrders.length} transaction(s)</span>
           ${pendingDue > 0 ? `<span class="text-rose-600 font-bold">• Due: ${curr} ${pendingDue.toLocaleString()}</span>` : ''}
         </div>
       </div>
-      <button type="button" onclick="selectCustomerForTransaction('${c.id}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm active:scale-95 transition shrink-0">
-        + Add Entry
-      </button>
+      <span class="text-xs font-bold text-indigo-600 shrink-0">View →</span>
     `;
     container.appendChild(row);
   });
 }
+
+let activeDetailCustomerId = null;
+
+window.openCustomerDetailModal = function(customerId) {
+  const cust = customers.find(c => c.id === customerId);
+  if (!cust) return;
+  activeDetailCustomerId = cust.id;
+
+  closeCustomersModal();
+  const curr = settings.currency || 'Rs.';
+  const custOrders = orders
+    .filter(o => (o.custName || '').trim().toLowerCase() === cust.name.toLowerCase())
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  document.getElementById('custDetailName').textContent = cust.name;
+  document.getElementById('custDetailPhone').textContent = cust.phone ? cust.phone : 'No phone number saved';
+
+  let totalBilled = 0;
+  let totalPaid = 0;
+  let totalDue = 0;
+  custOrders.forEach(o => {
+    totalBilled += Number(o.total) || 0;
+    totalPaid += Number(o.paid) || 0;
+    totalDue += Number(o.due) || 0;
+  });
+
+  document.getElementById('custDetailSummary').innerHTML = `
+    <div class="bg-white p-2 rounded-xl border border-slate-100">
+      <span class="text-[10px] font-semibold text-slate-500 uppercase block">Total</span>
+      <div class="font-extrabold text-slate-800 text-xs mt-0.5">${curr} ${totalBilled.toLocaleString()}</div>
+    </div>
+    <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-100">
+      <span class="text-[10px] font-semibold text-emerald-700 uppercase block">Paid</span>
+      <div class="font-extrabold text-emerald-700 text-xs mt-0.5">${curr} ${totalPaid.toLocaleString()}</div>
+    </div>
+    <div class="bg-rose-50 p-2 rounded-xl border border-rose-100">
+      <span class="text-[10px] font-semibold text-rose-700 uppercase block">Pending Due</span>
+      <div class="font-extrabold text-rose-700 text-xs mt-0.5">${curr} ${totalDue.toLocaleString()}</div>
+    </div>
+  `;
+
+  document.getElementById('custDetailTxCount').textContent = `${custOrders.length} Transaction(s)`;
+  const listEl = document.getElementById('custDetailTxList');
+  listEl.innerHTML = '';
+
+  if (custOrders.length === 0) {
+    listEl.innerHTML = `
+      <div class="p-6 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-slate-400">
+        <p class="text-xs font-bold text-slate-600">No transactions yet</p>
+        <p class="text-[11px] mt-0.5">Tap "+ Add Transaction" above to record an entry for ${escapeHtml(cust.name)}.</p>
+      </div>
+    `;
+  } else {
+    custOrders.forEach(o => {
+      const isDue = (Number(o.due) || 0) > 0;
+      const isPayable = (o.type === 'payable');
+      const card = document.createElement('div');
+      card.className = `p-3 rounded-2xl border ${!isDue ? 'bg-white border-slate-100' : isPayable ? 'bg-emerald-50/30 border-emerald-200' : 'bg-rose-50/30 border-rose-200'}`;
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold text-slate-400">${escapeHtml(o.date)} • ${escapeHtml(o.method || 'Cash')}</span>
+            <div class="mt-0.5">
+              ${!isDue
+                ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Settled</span>'
+                : isPayable
+                  ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">You Owe</span>'
+                  : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Customer Owes</span>'}
+            </div>
+          </div>
+          <div class="text-right text-xs">
+            <div class="text-slate-600">Total: <strong class="text-slate-900">${curr} ${Number(o.total).toLocaleString()}</strong></div>
+            <div class="text-emerald-600 font-semibold">Paid: ${curr} ${Number(o.paid).toLocaleString()}</div>
+            ${isDue ? `<div class="${isPayable ? 'text-emerald-700' : 'text-rose-600'} font-extrabold">Due: ${curr} ${Number(o.due).toLocaleString()}</div>` : ''}
+          </div>
+        </div>
+        ${o.notes ? `<p class="text-[11px] text-slate-600 bg-white/80 p-1.5 rounded-lg mt-2 border border-slate-100 italic">“${escapeHtml(o.notes)}”</p>` : ''}
+        <div class="flex items-center justify-end gap-1.5 pt-2 mt-2 border-t border-slate-100">
+          ${isDue ? `<button type="button" onclick="closeCustomerDetailModal(); openCollectModal('${o.id}')" class="px-2.5 py-1 ${isPayable ? 'bg-emerald-600' : 'bg-rose-600'} text-white font-bold text-[11px] rounded-lg">${isPayable ? 'Pay Due' : 'Collect Due'}</button>` : ''}
+          <button type="button" onclick="closeCustomerDetailModal(); openLogModal('${o.id}')" class="px-2 py-1 bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg">Logs</button>
+          <button type="button" onclick="closeCustomerDetailModal(); openEditOrderModal('${o.id}')" class="px-2 py-1 bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg">Edit</button>
+        </div>
+      `;
+      listEl.appendChild(card);
+    });
+  }
+
+  document.getElementById('customerDetailModal').classList.remove('hidden');
+};
+
+window.closeCustomerDetailModal = function() {
+  document.getElementById('customerDetailModal').classList.add('hidden');
+};
 
 window.selectCustomerForTransaction = function(customerId) {
   const cust = customers.find(c => c.id === customerId);
