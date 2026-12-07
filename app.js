@@ -992,24 +992,26 @@ function setupEventListeners() {
     if (!order) return;
 
     if (payAmt > 0) {
+      const currentDue = Number(order.due) || 0;
+      const actualPay = currentDue > 0 ? Math.min(payAmt, currentDue) : payAmt;
       const nowIso = new Date().toISOString();
-      order.paid = (Number(order.paid) || 0) + payAmt;
+      order.paid = Math.min(Number(order.total) || 0, (Number(order.paid) || 0) + actualPay);
       order.due = Math.max(0, (Number(order.total) || 0) - order.paid);
       if (!order.payments) order.payments = [];
       order.payments.push({
         date: todayStr,
         timestamp: nowIso,
-        amount: payAmt,
+        amount: actualPay,
         method
       });
 
       const isPayable = (order.type === 'payable');
       const verb = isPayable ? 'Paid' : 'Collected';
       if (order.due === 0) {
-        addOrderLog(order, 'cleared', `${verb} ${curr} ${payAmt.toLocaleString()} (${method}) — Balance Cleared!`);
-        showSettledAnimation(order.custName, `${verb} ${curr} ${payAmt.toLocaleString()} • All Clear!`);
+        addOrderLog(order, 'cleared', `${verb} ${curr} ${actualPay.toLocaleString()} (${method}) — Balance Cleared!`);
+        showSettledAnimation(order.custName, `${verb} ${curr} ${actualPay.toLocaleString()} • All Clear!`);
       } else {
-        addOrderLog(order, 'payment', `${verb} ${curr} ${payAmt.toLocaleString()} (${method}) — Remaining Due: ${curr} ${order.due.toLocaleString()}`);
+        addOrderLog(order, 'payment', `${verb} ${curr} ${actualPay.toLocaleString()} (${method}) — Remaining Due: ${curr} ${order.due.toLocaleString()}`);
       }
 
       saveData();
@@ -1725,9 +1727,12 @@ window.openCustomerDetailModal = function(customerId) {
   let totalPaid = 0;
   let totalDue = 0;
   custOrders.forEach(o => {
-    totalBilled += Number(o.total) || 0;
-    totalPaid += Number(o.paid) || 0;
-    totalDue += Number(o.due) || 0;
+    const t = Number(o.total) || 0;
+    const d = Math.max(0, Number(o.due) || 0);
+    const p = Math.min(t, Number(o.paid) || 0);
+    totalBilled += t;
+    totalPaid += p;
+    totalDue += d;
   });
 
   document.getElementById('custDetailSummary').innerHTML = `
