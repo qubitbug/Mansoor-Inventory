@@ -1762,6 +1762,28 @@ window.openCustomerDetailModal = function(customerId) {
       const isPayable = (o.type === 'payable');
       const card = document.createElement('div');
       card.className = `p-3 rounded-2xl border ${!isDue ? 'bg-white border-slate-100' : isPayable ? 'bg-emerald-50/30 border-emerald-200' : 'bg-rose-50/30 border-rose-200'}`;
+
+      const logEntries = (o.logs && o.logs.length > 0) ? [...o.logs].reverse() : [{
+        timestamp: o.date,
+        action: isDue ? 'created' : 'cleared',
+        text: isDue ? `Recorded — Due: ${curr} ${Number(o.due).toLocaleString()}` : 'Recorded & Settled'
+      }];
+      const logBadgeCls = {
+        created: 'bg-indigo-100 text-indigo-700',
+        payment: 'bg-sky-100 text-sky-700',
+        edited: 'bg-amber-100 text-amber-800',
+        cleared: 'bg-emerald-100 text-emerald-800'
+      };
+      const logsHtml = logEntries.map(entry => `
+        <div class="flex items-start justify-between gap-2 text-[10px] py-1 border-t border-slate-100/80 first:border-t-0">
+          <div class="flex items-start gap-1.5 min-w-0">
+            <span class="px-1.5 py-0.5 rounded font-extrabold uppercase shrink-0 ${logBadgeCls[entry.action] || logBadgeCls.edited}">${escapeHtml(entry.action || 'log')}</span>
+            <span class="text-slate-600 font-medium leading-snug">${escapeHtml(entry.text)}</span>
+          </div>
+          <span class="text-slate-400 font-semibold shrink-0 whitespace-nowrap">${escapeHtml(formatLogDateTime(entry.timestamp))}</span>
+        </div>
+      `).join('');
+
       card.innerHTML = `
         <div class="flex items-start justify-between gap-2">
           <div>
@@ -1781,9 +1803,12 @@ window.openCustomerDetailModal = function(customerId) {
           </div>
         </div>
         ${o.notes ? `<p class="text-[11px] text-slate-600 bg-white/80 p-1.5 rounded-lg mt-2 border border-slate-100 italic">“${escapeHtml(o.notes)}”</p>` : ''}
+        <div class="mt-2 bg-slate-50/90 rounded-xl px-2.5 py-1.5 border border-slate-100">
+          <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">History & Logs</div>
+          ${logsHtml}
+        </div>
         <div class="flex items-center justify-end gap-1.5 pt-2 mt-2 border-t border-slate-100">
           ${isDue ? `<button type="button" onclick="closeCustomerDetailModal(); openCollectModal('${o.id}')" class="px-2.5 py-1 ${isPayable ? 'bg-emerald-600' : 'bg-rose-600'} text-white font-bold text-[11px] rounded-lg">${isPayable ? 'Pay Due' : 'Collect Due'}</button>` : ''}
-          <button type="button" onclick="closeCustomerDetailModal(); openLogModal('${o.id}')" class="px-2 py-1 bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg">Logs</button>
           <button type="button" onclick="closeCustomerDetailModal(); openEditOrderModal('${o.id}')" class="px-2 py-1 bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg">Edit</button>
         </div>
       `;
