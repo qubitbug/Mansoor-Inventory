@@ -511,6 +511,17 @@
           </div>
         </div>
 
+        <!-- Shoe / Article Picker -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold text-rose-950">Shoe / Article (Optional)</label>
+            <button type="button" id="openNewArticleFromOrderBtn" class="text-[11px] font-bold text-indigo-700 hover:underline">+ New Article</button>
+          </div>
+          <select id="orderArticleSelect" class="w-full bg-white border border-rose-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 text-slate-800">
+            <option value="">-- Select shoe / article --</option>
+          </select>
+        </div>
+
         <!-- Money fields -->
         <div id="orderMoneySection" class="bg-white p-3.5 rounded-2xl border-2 border-rose-200 shadow-sm space-y-2.5 transition-colors">
           <div>
@@ -795,6 +806,26 @@
         </div>
         <button type="submit" class="w-full py-2.5 bg-indigo-600 text-white font-bold text-sm rounded-xl hover:bg-indigo-700 active:scale-95 transition">
           Save Customer
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 8: ADD NEW ARTICLE ================= -->
+  <div id="newArticleModal" class="hidden fixed inset-0 z-[55] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl border border-slate-100 space-y-3">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <h3 class="font-bold text-slate-800 text-sm">Add New Shoe / Article</h3>
+        <button id="closeNewArticleModalBtn" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+
+      <form id="newArticleForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Shoe / Article Name *</label>
+          <input type="text" id="newArticleName" required placeholder="e.g. Leather Loafers Black" class="w-full border border-slate-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 text-white font-bold text-sm rounded-xl hover:bg-indigo-700 active:scale-95 transition">
+          Save Article
         </button>
       </form>
     </div>

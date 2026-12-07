@@ -6,6 +6,7 @@
 let orders = [];
 let notes = [];
 let customers = [];
+let articles = [];
 let settings = {
   storeName: 'Mansoor Shoes',
   currency: 'Rs.'
@@ -24,6 +25,7 @@ const STORAGE_KEYS = {
   ORDERS: 'mansoor_shoes_orders_v2',
   NOTES: 'mansoor_shoes_notes_v2',
   CUSTOMERS: 'mansoor_shoes_customers_v1',
+  ARTICLES: 'mansoor_shoes_articles_v1',
   SETTINGS: 'mansoor_shoes_settings_v2'
 };
 
@@ -54,11 +56,13 @@ function loadData() {
     const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
     const savedNotes = localStorage.getItem(STORAGE_KEYS.NOTES);
     const savedCustomers = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
+    const savedArticles = localStorage.getItem(STORAGE_KEYS.ARTICLES);
     const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
 
     if (savedOrders) orders = JSON.parse(savedOrders);
     if (savedNotes) notes = JSON.parse(savedNotes);
     if (savedCustomers) customers = JSON.parse(savedCustomers);
+    if (savedArticles) articles = JSON.parse(savedArticles);
     if (savedSettings) settings = { ...settings, ...JSON.parse(savedSettings) };
 
     syncCustomersFromOrders();
@@ -72,6 +76,7 @@ function saveData() {
     localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
     localStorage.setItem(STORAGE_KEYS.NOTES, JSON.stringify(notes));
     localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(customers));
+    localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(articles));
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
   } catch (e) {
     console.error('Error saving data:', e);
@@ -680,6 +685,24 @@ function setupEventListeners() {
     });
   }
 
+  // New Article Modal
+  const openNewArtBtn = document.getElementById('openNewArticleFromOrderBtn');
+  if (openNewArtBtn) openNewArtBtn.addEventListener('click', () => openNewArticleModal());
+  const closeNewArtBtn = document.getElementById('closeNewArticleModalBtn');
+  if (closeNewArtBtn) closeNewArtBtn.addEventListener('click', () => closeNewArticleModal());
+  const newArtForm = document.getElementById('newArticleForm');
+  if (newArtForm) {
+    newArtForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newArticleName').value.trim();
+      if (!name) return;
+      const art = upsertArticle(name);
+      saveData();
+      populateArticleSelect(art.name);
+      closeNewArticleModal();
+    });
+  }
+
   // Transaction Type Toggle (Receivable vs Payable)
   const typeReceivableBtn = document.getElementById('typeReceivableBtn');
   const typePayableBtn = document.getElementById('typePayableBtn');
@@ -869,7 +892,9 @@ function setupEventListeners() {
     const due = Math.max(0, total - paid);
     const date = document.getElementById('orderDate').value || selectedDate;
     const method = document.getElementById('orderPaymentMethod').value;
-    const notesText = document.getElementById('orderNotes').value.trim();
+    const articleName = document.getElementById('orderArticleSelect') ? document.getElementById('orderArticleSelect').value : '';
+    const rawNotesText = document.getElementById('orderNotes').value.trim();
+    const notesText = articleName ? (rawNotesText ? `[${articleName}] ${rawNotesText}` : `[${articleName}]`) : rawNotesText;
 
     if (editId) {
       const existing = orders.find(o => o.id === editId);
@@ -1146,6 +1171,7 @@ function openNewOrderModal(defaultDate, defaultType) {
   const editInput = document.getElementById('editOrderId');
   if (editInput) editInput.value = '';
   populateCustomerSelect('');
+  populateArticleSelect('');
   document.getElementById('orderDate').value = defaultDate || selectedDate;
   document.getElementById('orderDueDisplay').textContent = 'Rs. 0';
   if (window.setOrderType) window.setOrderType(defaultType || 'receivable');
@@ -1162,6 +1188,7 @@ window.openEditOrderModal = function(orderId) {
 
   const matchedCust = customers.find(c => c.name.toLowerCase() === (order.custName || '').trim().toLowerCase());
   populateCustomerSelect(matchedCust ? matchedCust.id : '');
+  populateArticleSelect('');
 
   document.getElementById('orderCustName').value = order.custName || '';
   document.getElementById('orderCustPhone').value = order.custPhone || '';
@@ -1805,6 +1832,43 @@ window.selectCustomerForTransaction = function(customerId) {
   document.getElementById('orderCustName').value = cust.name || '';
   document.getElementById('orderCustPhone').value = cust.phone || '';
 };
+
+function upsertArticle(name) {
+  const cleanName = (name || '').trim();
+  if (!cleanName) return null;
+  let existing = articles.find(a => a.name.toLowerCase() === cleanName.toLowerCase());
+  if (existing) return existing;
+  const newArt = {
+    id: 'art_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+    name: cleanName
+  };
+  articles.push(newArt);
+  articles.sort((a, b) => a.name.localeCompare(b.name));
+  return newArt;
+}
+
+function populateArticleSelect(selectedName) {
+  const sel = document.getElementById('orderArticleSelect');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">-- Select shoe / article --</option>';
+  articles.forEach(a => {
+    const opt = document.createElement('option');
+    opt.value = a.name;
+    opt.textContent = a.name;
+    if (selectedName && a.name === selectedName) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function openNewArticleModal() {
+  document.getElementById('newArticleForm').reset();
+  document.getElementById('newArticleModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('newArticleName')?.focus(), 50);
+}
+
+function closeNewArticleModal() {
+  document.getElementById('newArticleModal').classList.add('hidden');
+}
 
 function formatDateYMD(d) {
   const year = d.getFullYear();
