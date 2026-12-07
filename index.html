@@ -511,15 +511,16 @@
           </div>
         </div>
 
-        <!-- Shoe / Article Picker -->
+        <!-- Shoe / Article Picker (Supports Multiple) -->
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-bold text-rose-950">Shoe / Article (Optional)</label>
+            <label class="text-xs font-bold text-rose-950">Shoes / Articles (Optional)</label>
             <button type="button" id="openNewArticleFromOrderBtn" class="text-[11px] font-bold text-indigo-700 hover:underline">+ New Article</button>
           </div>
           <select id="orderArticleSelect" class="w-full bg-white border border-rose-200 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 text-slate-800">
-            <option value="">-- Select shoe / article --</option>
+            <option value="">-- Select shoe / article to add --</option>
           </select>
+          <div id="selectedArticlesChips" class="flex flex-wrap gap-1.5 mt-2 empty:hidden"></div>
         </div>
 
         <!-- Money fields -->

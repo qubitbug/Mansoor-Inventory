@@ -685,7 +685,16 @@ function setupEventListeners() {
     });
   }
 
-  // New Article Modal
+  // New Article Modal & Multi-Article Selection
+  const orderArtSelect = document.getElementById('orderArticleSelect');
+  if (orderArtSelect) {
+    orderArtSelect.addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (!val) return;
+      addSelectedArticle(val);
+      e.target.value = '';
+    });
+  }
   const openNewArtBtn = document.getElementById('openNewArticleFromOrderBtn');
   if (openNewArtBtn) openNewArtBtn.addEventListener('click', () => openNewArticleModal());
   const closeNewArtBtn = document.getElementById('closeNewArticleModalBtn');
@@ -698,7 +707,8 @@ function setupEventListeners() {
       if (!name) return;
       const art = upsertArticle(name);
       saveData();
-      populateArticleSelect(art.name);
+      populateArticleSelect('');
+      addSelectedArticle(art.name);
       closeNewArticleModal();
     });
   }
@@ -892,9 +902,9 @@ function setupEventListeners() {
     const due = Math.max(0, total - paid);
     const date = document.getElementById('orderDate').value || selectedDate;
     const method = document.getElementById('orderPaymentMethod').value;
-    const articleName = document.getElementById('orderArticleSelect') ? document.getElementById('orderArticleSelect').value : '';
+    const articleSummary = getSelectedArticlesSummary();
     const rawNotesText = document.getElementById('orderNotes').value.trim();
-    const notesText = articleName ? (rawNotesText ? `[${articleName}] ${rawNotesText}` : `[${articleName}]`) : rawNotesText;
+    const notesText = articleSummary ? (rawNotesText ? `[${articleSummary}] ${rawNotesText}` : `[${articleSummary}]`) : rawNotesText;
 
     if (editId) {
       const existing = orders.find(o => o.id === editId);
@@ -1172,6 +1182,7 @@ function openNewOrderModal(defaultDate, defaultType) {
   if (editInput) editInput.value = '';
   populateCustomerSelect('');
   populateArticleSelect('');
+  clearSelectedArticles();
   document.getElementById('orderDate').value = defaultDate || selectedDate;
   document.getElementById('orderDueDisplay').textContent = 'Rs. 0';
   if (window.setOrderType) window.setOrderType(defaultType || 'receivable');
@@ -1189,6 +1200,7 @@ window.openEditOrderModal = function(orderId) {
   const matchedCust = customers.find(c => c.name.toLowerCase() === (order.custName || '').trim().toLowerCase());
   populateCustomerSelect(matchedCust ? matchedCust.id : '');
   populateArticleSelect('');
+  clearSelectedArticles();
 
   document.getElementById('orderCustName').value = order.custName || '';
   document.getElementById('orderCustPhone').value = order.custPhone || '';
@@ -1847,10 +1859,48 @@ function upsertArticle(name) {
   return newArt;
 }
 
+let selectedOrderArticles = [];
+
+function clearSelectedArticles() {
+  selectedOrderArticles = [];
+  renderSelectedArticlesChips();
+}
+
+function addSelectedArticle(name) {
+  const existing = selectedOrderArticles.find(item => item.name === name);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    selectedOrderArticles.push({ name, qty: 1 });
+  }
+  renderSelectedArticlesChips();
+}
+
+window.removeSelectedArticle = function(name) {
+  selectedOrderArticles = selectedOrderArticles.filter(item => item.name !== name);
+  renderSelectedArticlesChips();
+};
+
+function renderSelectedArticlesChips() {
+  const container = document.getElementById('selectedArticlesChips');
+  if (!container) return;
+  container.innerHTML = '';
+  selectedOrderArticles.forEach(item => {
+    const chip = document.createElement('span');
+    chip.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold';
+    chip.innerHTML = `${escapeHtml(item.name)}${item.qty > 1 ? ` ×${item.qty}` : ''} <button type="button" onclick="removeSelectedArticle('${escapeHtml(item.name).replace(/'/g, "\\'")}')" class="ml-0.5 text-indigo-600 hover:text-rose-600 font-black">&times;</button>`;
+    container.appendChild(chip);
+  });
+}
+
+function getSelectedArticlesSummary() {
+  return selectedOrderArticles.map(item => item.qty > 1 ? `${item.name} ×${item.qty}` : item.name).join(', ');
+}
+
 function populateArticleSelect(selectedName) {
   const sel = document.getElementById('orderArticleSelect');
   if (!sel) return;
-  sel.innerHTML = '<option value="">-- Select shoe / article --</option>';
+  sel.innerHTML = '<option value="">-- Select shoe / article to add --</option>';
   articles.forEach(a => {
     const opt = document.createElement('option');
     opt.value = a.name;
