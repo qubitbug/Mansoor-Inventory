@@ -1745,74 +1745,62 @@ window.openCustomerDetailModal = function(customerId) {
     </div>
   `;
 
-  document.getElementById('custDetailTxCount').textContent = `${custOrders.length} Transaction(s)`;
+  document.getElementById('custDetailTxCount').textContent = 'History & Logs';
   const listEl = document.getElementById('custDetailTxList');
   listEl.innerHTML = '';
 
-  if (custOrders.length === 0) {
+  // Collect all logs across this customer's records into one unified timeline
+  const allLogs = [];
+  custOrders.forEach(o => {
+    if (o.logs && o.logs.length > 0) {
+      o.logs.forEach(l => {
+        allLogs.push({
+          timestamp: l.timestamp,
+          action: l.action,
+          text: l.text
+        });
+      });
+    } else {
+      allLogs.push({
+        timestamp: o.date,
+        action: (Number(o.due) || 0) > 0 ? 'created' : 'cleared',
+        text: `Entry recorded — Total: ${curr} ${Number(o.total).toLocaleString()}, Paid: ${curr} ${Number(o.paid).toLocaleString()}`
+      });
+    }
+  });
+
+  allLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+  if (allLogs.length === 0) {
     listEl.innerHTML = `
       <div class="p-6 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-slate-400">
-        <p class="text-xs font-bold text-slate-600">No transactions yet</p>
+        <p class="text-xs font-bold text-slate-600">No history yet</p>
         <p class="text-[11px] mt-0.5">Tap "+ Add Transaction" above to record an entry for ${escapeHtml(cust.name)}.</p>
       </div>
     `;
   } else {
-    custOrders.forEach(o => {
-      const isDue = (Number(o.due) || 0) > 0;
-      const isPayable = (o.type === 'payable');
-      const card = document.createElement('div');
-      card.className = `p-3 rounded-2xl border ${!isDue ? 'bg-white border-slate-100' : isPayable ? 'bg-emerald-50/30 border-emerald-200' : 'bg-rose-50/30 border-rose-200'}`;
+    const badgeStyles = {
+      created: { label: 'CREATED', cls: 'bg-indigo-100 text-indigo-700', dot: 'bg-indigo-500' },
+      payment: { label: 'PAYMENT', cls: 'bg-sky-100 text-sky-700', dot: 'bg-sky-500' },
+      edited:  { label: 'EDITED',  cls: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500' },
+      cleared: { label: 'CLEARED', cls: 'bg-emerald-100 text-emerald-800', dot: 'bg-emerald-500' }
+    };
 
-      const logEntries = (o.logs && o.logs.length > 0) ? [...o.logs].reverse() : [{
-        timestamp: o.date,
-        action: isDue ? 'created' : 'cleared',
-        text: isDue ? `Recorded — Due: ${curr} ${Number(o.due).toLocaleString()}` : 'Recorded & Settled'
-      }];
-      const logBadgeCls = {
-        created: 'bg-indigo-100 text-indigo-700',
-        payment: 'bg-sky-100 text-sky-700',
-        edited: 'bg-amber-100 text-amber-800',
-        cleared: 'bg-emerald-100 text-emerald-800'
-      };
-      const logsHtml = logEntries.map(entry => `
-        <div class="flex items-start justify-between gap-2 text-[10px] py-1 border-t border-slate-100/80 first:border-t-0">
-          <div class="flex items-start gap-1.5 min-w-0">
-            <span class="px-1.5 py-0.5 rounded font-extrabold uppercase shrink-0 ${logBadgeCls[entry.action] || logBadgeCls.edited}">${escapeHtml(entry.action || 'log')}</span>
-            <span class="text-slate-600 font-medium leading-snug">${escapeHtml(entry.text)}</span>
+    allLogs.forEach((entry, idx) => {
+      const style = badgeStyles[entry.action] || badgeStyles.edited;
+      const item = document.createElement('div');
+      item.className = 'relative pl-6 pb-3 ' + (idx < allLogs.length - 1 ? 'border-l-2 border-slate-200 ml-2' : 'ml-2');
+      item.innerHTML = `
+        <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full ring-4 ring-white ${style.dot}"></span>
+        <div class="bg-slate-50 border border-slate-100 rounded-xl p-2.5">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${style.cls}">${style.label}</span>
+            <span class="text-[11px] font-semibold text-slate-500">${escapeHtml(formatLogDateTime(entry.timestamp))}</span>
           </div>
-          <span class="text-slate-400 font-semibold shrink-0 whitespace-nowrap">${escapeHtml(formatLogDateTime(entry.timestamp))}</span>
-        </div>
-      `).join('');
-
-      card.innerHTML = `
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <span class="text-[10px] font-bold text-slate-400">${escapeHtml(o.date)} • ${escapeHtml(o.method || 'Cash')}</span>
-            <div class="mt-0.5">
-              ${!isDue
-                ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Settled</span>'
-                : isPayable
-                  ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">You Owe</span>'
-                  : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Customer Owes</span>'}
-            </div>
-          </div>
-          <div class="text-right text-xs">
-            <div class="text-slate-600">Total: <strong class="text-slate-900">${curr} ${Number(o.total).toLocaleString()}</strong></div>
-            <div class="text-emerald-600 font-semibold">Paid: ${curr} ${Number(o.paid).toLocaleString()}</div>
-            ${isDue ? `<div class="${isPayable ? 'text-emerald-700' : 'text-rose-600'} font-extrabold">Due: ${curr} ${Number(o.due).toLocaleString()}</div>` : ''}
-          </div>
-        </div>
-        ${o.notes ? `<p class="text-[11px] text-slate-600 bg-white/80 p-1.5 rounded-lg mt-2 border border-slate-100 italic">“${escapeHtml(o.notes)}”</p>` : ''}
-        <div class="mt-2 bg-slate-50/90 rounded-xl px-2.5 py-1.5 border border-slate-100">
-          <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">History & Logs</div>
-          ${logsHtml}
-        </div>
-        <div class="flex items-center justify-end gap-1.5 pt-2 mt-2 border-t border-slate-100">
-          ${isDue ? `<button type="button" onclick="closeCustomerDetailModal(); openCollectModal('${o.id}')" class="px-2.5 py-1 ${isPayable ? 'bg-emerald-600' : 'bg-rose-600'} text-white font-bold text-[11px] rounded-lg">${isPayable ? 'Pay Due' : 'Collect Due'}</button>` : ''}
-          <button type="button" onclick="closeCustomerDetailModal(); openEditOrderModal('${o.id}')" class="px-2 py-1 bg-slate-100 text-slate-700 font-bold text-[11px] rounded-lg">Edit</button>
+          <p class="text-xs text-slate-700 font-medium leading-snug">${escapeHtml(entry.text)}</p>
         </div>
       `;
-      listEl.appendChild(card);
+      listEl.appendChild(item);
     });
   }
 
