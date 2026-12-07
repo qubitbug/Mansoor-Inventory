@@ -118,6 +118,8 @@ const MONTH_NAMES = [
 ];
 
 function renderCalendar() {
+  renderDiaryCustomers();
+  return;
   const monthYearLabel = document.getElementById('calendarMonthYear');
   monthYearLabel.textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
 
@@ -191,6 +193,8 @@ function renderCalendar() {
 // 2. SELECTED DAY DIARY SHEET
 // ==========================================
 function renderDaySheet() {
+  renderDiaryCustomers();
+  return;
   const curr = settings.currency || 'Rs.';
   const dayOrders = orders.filter(o => o.date === selectedDate);
 
@@ -561,37 +565,14 @@ function setupEventListeners() {
     btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
   });
 
-  // Calendar Controls
-  document.getElementById('prevMonthBtn').addEventListener('click', () => {
-    viewMonth--;
-    if (viewMonth < 0) {
-      viewMonth = 11;
-      viewYear--;
-    }
-    renderCalendar();
-  });
-
-  document.getElementById('nextMonthBtn').addEventListener('click', () => {
-    viewMonth++;
-    if (viewMonth > 11) {
-      viewMonth = 0;
-      viewYear++;
-    }
-    renderCalendar();
-  });
-
-  document.getElementById('todayBtn').addEventListener('click', () => {
-    const today = new Date();
-    viewYear = today.getFullYear();
-    viewMonth = today.getMonth();
-    selectedDate = formatDateYMD(today);
-    renderCalendar();
-    renderDaySheet();
-  });
+  // Diary Customers List Controls
+  const diaryCustSearch = document.getElementById('diaryCustomerSearchInput');
+  if (diaryCustSearch) diaryCustSearch.addEventListener('input', () => renderDiaryCustomers());
+  const diaryAddCustBtn = document.getElementById('diaryAddCustomerBtn');
+  if (diaryAddCustBtn) diaryAddCustBtn.addEventListener('click', () => openNewCustomerModal(false));
 
   // Add Transaction Buttons
   document.getElementById('navAddBtn').addEventListener('click', () => openNewOrderModal(selectedDate));
-  document.getElementById('addEntryForDateBtn').addEventListener('click', () => openNewOrderModal(selectedDate));
   document.getElementById('addNoteBtn').addEventListener('click', () => openNewNoteModal());
 
   // Modal Closers
@@ -1698,15 +1679,14 @@ function closeNewCustomerModal() {
   document.getElementById('newCustomerModal').classList.add('hidden');
 }
 
-function renderCustomersList() {
-  const container = document.getElementById('customersListContainer');
+function renderCustomersInto(container, searchVal) {
   if (!container) return;
-  const searchVal = (document.getElementById('customerSearchInput')?.value || '').toLowerCase().trim();
   const curr = settings.currency || 'Rs.';
+  const q = (searchVal || '').toLowerCase().trim();
 
   const filtered = customers.filter(c => {
-    if (!searchVal) return true;
-    return c.name.toLowerCase().includes(searchVal) || (c.phone || '').toLowerCase().includes(searchVal);
+    if (!q) return true;
+    return c.name.toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q);
   });
 
   container.innerHTML = '';
@@ -1714,7 +1694,7 @@ function renderCustomersList() {
     container.innerHTML = `
       <div class="p-6 text-center text-slate-400">
         <p class="text-xs font-bold text-slate-600">No customers found</p>
-        <p class="text-[11px] mt-1">Tap "+ New" above to add a customer.</p>
+        <p class="text-[11px] mt-1">Tap "+ New Customer" above to add a customer.</p>
       </div>
     `;
     return;
@@ -1732,7 +1712,7 @@ function renderCustomersList() {
         <h4 class="font-extrabold text-slate-800 text-sm truncate">${escapeHtml(c.name)}</h4>
         <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
           ${c.phone ? `<span>${escapeHtml(c.phone)}</span><span>•</span>` : ''}
-          <span>${custOrders.length} transaction(s)</span>
+          <span>${custOrders.length} entry(s)</span>
           ${pendingDue > 0 ? `<span class="text-rose-600 font-bold">• Due: ${curr} ${pendingDue.toLocaleString()}</span>` : ''}
         </div>
       </div>
@@ -1740,6 +1720,18 @@ function renderCustomersList() {
     `;
     container.appendChild(row);
   });
+}
+
+function renderDiaryCustomers() {
+  const countEl = document.getElementById('diaryCustomersCount');
+  if (countEl) countEl.textContent = customers.length;
+  const searchVal = document.getElementById('diaryCustomerSearchInput')?.value || '';
+  renderCustomersInto(document.getElementById('diaryCustomersList'), searchVal);
+}
+
+function renderCustomersList() {
+  const searchVal = document.getElementById('customerSearchInput')?.value || '';
+  renderCustomersInto(document.getElementById('customersListContainer'), searchVal);
 }
 
 let activeDetailCustomerId = null;
