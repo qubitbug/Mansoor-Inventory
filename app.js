@@ -921,29 +921,58 @@ function setupEventListeners() {
         }
       }
     } else {
-      const nowIso = new Date().toISOString();
-      const newOrder = {
-        id: 'ord_' + Date.now(),
-        type: type || 'receivable',
-        custName,
-        custPhone,
-        total,
-        paid,
-        due,
-        date,
-        method,
-        notes: notesText,
-        payments: paid > 0 ? [{ date, timestamp: nowIso, amount: paid, method }] : [],
-        logs: []
-      };
-      if (due === 0) {
-        addOrderLog(newOrder, 'cleared', `Entry created & cleared (Full Paid: ${curr} ${paid.toLocaleString()} via ${method})`);
-      } else if (paid > 0) {
-        addOrderLog(newOrder, 'created', `Entry created — Total: ${curr} ${total.toLocaleString()}, Paid: ${curr} ${paid.toLocaleString()}, Due: ${curr} ${due.toLocaleString()} (${method})`);
+      // Keep 1 unified entry per customer (same name & type) and track all activity in logs
+      const existingCustOrder = orders.find(
+        o => (o.custName || '').trim().toLowerCase() === custName.toLowerCase() && (o.type || 'receivable') === (type || 'receivable')
+      );
+
+      if (existingCustOrder) {
+        const nowIso = new Date().toISOString();
+        const oldDue = Number(existingCustOrder.due) || 0;
+        existingCustOrder.total = (Number(existingCustOrder.total) || 0) + total;
+        existingCustOrder.paid = (Number(existingCustOrder.paid) || 0) + paid;
+        existingCustOrder.due = Math.max(0, existingCustOrder.total - existingCustOrder.paid);
+        existingCustOrder.date = date;
+        existingCustOrder.method = method;
+        if (custPhone) existingCustOrder.custPhone = custPhone;
+        if (notesText) existingCustOrder.notes = notesText;
+        if (!existingCustOrder.payments) existingCustOrder.payments = [];
+        if (paid > 0) {
+          existingCustOrder.payments.push({ date, timestamp: nowIso, amount: paid, method, note: notesText || 'Added' });
+        }
+
+        const noteSuffix = notesText ? ` (${notesText})` : '';
+        if (existingCustOrder.due === 0 && (oldDue > 0 || total > 0)) {
+          addOrderLog(existingCustOrder, 'cleared', `Added ${curr} ${total.toLocaleString()}, Paid ${curr} ${paid.toLocaleString()} (${method})${noteSuffix} — Balance Cleared!`);
+          showSettledAnimation(custName, `Balance cleared (${curr} ${existingCustOrder.total.toLocaleString()})`);
+        } else {
+          addOrderLog(existingCustOrder, 'created', `Added +${curr} ${total.toLocaleString()}, Paid +${curr} ${paid.toLocaleString()} (${method})${noteSuffix} — Total Due: ${curr} ${existingCustOrder.due.toLocaleString()}`);
+        }
       } else {
-        addOrderLog(newOrder, 'created', `Entry created (Full Udhaar) — Total: ${curr} ${total.toLocaleString()}, Due: ${curr} ${due.toLocaleString()}`);
+        const nowIso = new Date().toISOString();
+        const newOrder = {
+          id: 'ord_' + Date.now(),
+          type: type || 'receivable',
+          custName,
+          custPhone,
+          total,
+          paid,
+          due,
+          date,
+          method,
+          notes: notesText,
+          payments: paid > 0 ? [{ date, timestamp: nowIso, amount: paid, method }] : [],
+          logs: []
+        };
+        if (due === 0) {
+          addOrderLog(newOrder, 'cleared', `Entry created & cleared (Full Paid: ${curr} ${paid.toLocaleString()} via ${method})`);
+        } else if (paid > 0) {
+          addOrderLog(newOrder, 'created', `Entry created — Total: ${curr} ${total.toLocaleString()}, Paid: ${curr} ${paid.toLocaleString()}, Due: ${curr} ${due.toLocaleString()} (${method})`);
+        } else {
+          addOrderLog(newOrder, 'created', `Entry created (Full Udhaar) — Total: ${curr} ${total.toLocaleString()}, Due: ${curr} ${due.toLocaleString()}`);
+        }
+        orders.unshift(newOrder);
       }
-      orders.unshift(newOrder);
     }
 
     upsertCustomer(custName, custPhone);
