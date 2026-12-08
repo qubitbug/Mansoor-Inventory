@@ -180,10 +180,10 @@
           <span class="text-xs font-medium text-emerald-100 flex items-center gap-1.5">
             <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
-            </svg> Money You Owe to Others (Payable)
+            </svg> Total Returns Pending (To Refund)
           </span>
           <div id="khataTotalPayable" class="text-2xl font-black mt-1">Rs. 0</div>
-          <p id="khataPayableCount" class="text-[11px] text-emerald-100 mt-0.5">0 person(s)/supplier(s) you owe</p>
+          <p id="khataPayableCount" class="text-[11px] text-emerald-100 mt-0.5">0 return(s) with pending refund</p>
         </div>
       </div>
 
@@ -219,8 +219,8 @@
 
         <div class="flex space-x-1.5 overflow-x-auto scrollbar-hide py-1">
           <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm" data-filter="all">All (<span id="khataCountAll">0</span>)</button>
-          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-50 text-emerald-700 hover:bg-emerald-100" data-filter="payable">You Owe (<span id="khataCountPayable">0</span>)</button>
-          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-rose-50 text-rose-700 hover:bg-rose-100" data-filter="due">Others Owe You (<span id="khataCountDue">0</span>)</button>
+          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-50 text-emerald-700 hover:bg-emerald-100" data-filter="payable">Returns (<span id="khataCountPayable">0</span>)</button>
+          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-rose-50 text-rose-700 hover:bg-rose-100" data-filter="due">Buying Due (<span id="khataCountDue">0</span>)</button>
           <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200" data-filter="paid">Settled (<span id="khataCountPaid">0</span>)</button>
         </div>
       </div>
@@ -380,8 +380,8 @@
       <!-- Modal Header -->
       <div id="newOrderModalHeader" class="p-4 bg-gradient-to-r from-rose-600 to-amber-600 text-white flex items-center justify-between transition-colors">
         <div>
-          <h3 id="newOrderModalTitle" class="font-extrabold text-base">Customer Owes Me (Receivable)</h3>
-          <p id="newOrderModalSubtitle" class="text-xs text-white/90">Record customer sale & pending balance</p>
+          <h3 id="newOrderModalTitle" class="font-extrabold text-base">Buying (Customer Purchase)</h3>
+          <p id="newOrderModalSubtitle" class="text-xs text-white/90">Record shoes bought & payment received</p>
         </div>
         <button id="closeOrderModalBtn" class="text-white/80 hover:text-white text-2xl font-bold">&times;</button>
       </div>
@@ -394,10 +394,10 @@
         <input type="hidden" id="orderType" value="receivable">
         <div id="typeToggleBar" class="grid grid-cols-2 gap-2 bg-rose-200/60 p-1.5 rounded-2xl transition-colors">
           <button type="button" id="typeReceivableBtn" class="py-2.5 px-3 text-xs font-black rounded-xl transition bg-rose-600 text-white shadow-md flex items-center justify-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span> Customer Owes Me
+            <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span> Buying
           </button>
           <button type="button" id="typePayableBtn" class="py-2.5 px-3 text-xs font-bold rounded-xl transition text-rose-900 hover:text-rose-950 flex items-center justify-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> I Owe Others
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Return
           </button>
         </div>
 

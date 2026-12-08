@@ -728,8 +728,8 @@ function setupEventListeners() {
       if (modalHeader) {
         modalHeader.className = 'p-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white flex items-center justify-between transition-colors shadow-sm';
       }
-      if (modalTitle) modalTitle.textContent = isEditing ? 'Edit: I Owe Others (Payable)' : 'I Owe Others (Payable)';
-      if (modalSubtitle) modalSubtitle.textContent = isEditing ? 'Update details for this payable entry' : 'Record money you owe to a supplier or creditor';
+      if (modalTitle) modalTitle.textContent = isEditing ? 'Edit: Return (Shoes Returned)' : 'Return (Shoes Returned)';
+      if (modalSubtitle) modalSubtitle.textContent = isEditing ? 'Update details for this return entry' : 'Record returned shoes & refund amount';
       if (orderForm) {
         orderForm.className = 'p-4 space-y-3 overflow-y-auto flex-1 bg-emerald-50 transition-colors';
       }
@@ -740,20 +740,20 @@ function setupEventListeners() {
 
       if (typePayableBtn) {
         typePayableBtn.className = 'py-2.5 px-3 text-xs font-black rounded-xl transition bg-emerald-600 text-white shadow-md flex items-center justify-center gap-1.5';
-        typePayableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span> I Owe Others';
+        typePayableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span> Return';
       }
       if (typeReceivableBtn) {
         typeReceivableBtn.className = 'py-2.5 px-3 text-xs font-bold rounded-xl transition text-emerald-900 hover:text-emerald-950 flex items-center justify-center gap-1.5';
-        typeReceivableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Customer Owes Me';
+        typeReceivableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Buying';
       }
 
-      if (partyLabel) partyLabel.textContent = 'Person / Supplier Name *';
-      if (partyInput) partyInput.placeholder = 'e.g. Rashid Wholesale / Leather Supplier';
+      if (partyLabel) partyLabel.textContent = 'Customer Name *';
+      if (partyInput) partyInput.placeholder = 'e.g. Tariq Khan';
       if (moneySection) moneySection.className = 'bg-white p-3.5 rounded-2xl border-2 border-emerald-300 shadow-sm space-y-2.5 transition-colors';
-      if (totalLabel) totalLabel.textContent = 'Total Amount / Invoice (Rs.) *';
+      if (totalLabel) totalLabel.textContent = 'Total Return Amount (Rs.) *';
       if (dueLabel) {
         dueLabel.className = 'text-emerald-900 font-bold';
-        dueLabel.textContent = 'Remaining Balance (You Owe):';
+        dueLabel.textContent = 'Pending Return (To Refund):';
       }
 
       // Input border colors
@@ -773,18 +773,18 @@ function setupEventListeners() {
 
       if (submitBtn) {
         submitBtn.className = 'w-full py-3.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white font-black text-sm rounded-xl shadow-lg hover:opacity-95 active:scale-95 transition mt-2';
-        submitBtn.textContent = isEditing ? 'Update Payable Entry' : 'Save Payable (I Owe Others)';
+        submitBtn.textContent = isEditing ? 'Update Return Entry' : 'Save Return Entry';
       }
     } else {
-      // Rose / Red Theme for "Customer Owes Me"
+      // Rose / Red Theme for "Buying"
       if (modalCard) {
         modalCard.className = 'bg-rose-50 text-rose-950 rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border-2 border-rose-400 transition-all duration-200';
       }
       if (modalHeader) {
         modalHeader.className = 'p-4 bg-gradient-to-r from-rose-600 via-rose-600 to-amber-600 text-white flex items-center justify-between transition-colors shadow-sm';
       }
-      if (modalTitle) modalTitle.textContent = isEditing ? 'Edit: Customer Owes Me' : 'Customer Owes Me (Receivable)';
-      if (modalSubtitle) modalSubtitle.textContent = isEditing ? 'Update details for this customer entry' : 'Record customer sale & pending balance';
+      if (modalTitle) modalTitle.textContent = isEditing ? 'Edit: Buying' : 'Buying (Customer Purchase)';
+      if (modalSubtitle) modalSubtitle.textContent = isEditing ? 'Update details for this buying entry' : 'Record shoes bought & payment received';
       if (orderForm) {
         orderForm.className = 'p-4 space-y-3 overflow-y-auto flex-1 bg-rose-50 transition-colors';
       }
@@ -795,11 +795,11 @@ function setupEventListeners() {
 
       if (typeReceivableBtn) {
         typeReceivableBtn.className = 'py-2.5 px-3 text-xs font-black rounded-xl transition bg-rose-600 text-white shadow-md flex items-center justify-center gap-1.5';
-        typeReceivableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span> Customer Owes Me';
+        typeReceivableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span> Buying';
       }
       if (typePayableBtn) {
         typePayableBtn.className = 'py-2.5 px-3 text-xs font-bold rounded-xl transition text-rose-900 hover:text-rose-950 flex items-center justify-center gap-1.5';
-        typePayableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> I Owe Others';
+        typePayableBtn.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Return';
       }
 
       if (partyLabel) partyLabel.textContent = 'Customer Name *';
@@ -828,7 +828,7 @@ function setupEventListeners() {
 
       if (submitBtn) {
         submitBtn.className = 'w-full py-3.5 bg-gradient-to-r from-rose-600 to-rose-700 text-white font-black text-sm rounded-xl shadow-lg hover:opacity-95 active:scale-95 transition mt-2';
-        submitBtn.textContent = isEditing ? 'Update Customer Entry' : 'Save Customer Entry (Owed to Me)';
+        submitBtn.textContent = isEditing ? 'Update Buying Entry' : 'Save Buying Entry';
       }
     }
 
@@ -1723,30 +1723,44 @@ window.openCustomerDetailModal = function(customerId) {
   document.getElementById('custDetailName').textContent = cust.name;
   document.getElementById('custDetailPhone').textContent = cust.phone ? cust.phone : 'No phone number saved';
 
-  let totalBilled = 0;
-  let totalPaid = 0;
-  let totalDue = 0;
+  let buyingTotal = 0;
+  let buyingPaid = 0;
+  let buyingDue = 0;
+  let returnTotal = 0;
+  let returnPaid = 0;
+  let returnDue = 0;
+
   custOrders.forEach(o => {
     const t = Number(o.total) || 0;
     const d = Math.max(0, Number(o.due) || 0);
     const p = Math.min(t, Number(o.paid) || 0);
-    totalBilled += t;
-    totalPaid += p;
-    totalDue += d;
+    if (o.type === 'payable') {
+      returnTotal += t;
+      returnPaid += p;
+      returnDue += d;
+    } else {
+      buyingTotal += t;
+      buyingPaid += p;
+      buyingDue += d;
+    }
   });
+
+  const netTotal = Math.max(0, buyingTotal - returnTotal);
+  const netPaid = Math.max(0, buyingPaid - returnPaid);
+  const netDue = buyingDue - returnDue;
 
   document.getElementById('custDetailSummary').innerHTML = `
     <div class="bg-white p-2 rounded-xl border border-slate-100">
-      <span class="text-[10px] font-semibold text-slate-500 uppercase block">Total</span>
-      <div class="font-extrabold text-slate-800 text-xs mt-0.5">${curr} ${totalBilled.toLocaleString()}</div>
+      <span class="text-[10px] font-semibold text-slate-500 uppercase block">Net Total</span>
+      <div class="font-extrabold text-slate-800 text-xs mt-0.5">${curr} ${netTotal.toLocaleString()}</div>
     </div>
     <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-100">
-      <span class="text-[10px] font-semibold text-emerald-700 uppercase block">Paid</span>
-      <div class="font-extrabold text-emerald-700 text-xs mt-0.5">${curr} ${totalPaid.toLocaleString()}</div>
+      <span class="text-[10px] font-semibold text-emerald-700 uppercase block">Net Paid</span>
+      <div class="font-extrabold text-emerald-700 text-xs mt-0.5">${curr} ${netPaid.toLocaleString()}</div>
     </div>
-    <div class="bg-rose-50 p-2 rounded-xl border border-rose-100">
-      <span class="text-[10px] font-semibold text-rose-700 uppercase block">Pending Due</span>
-      <div class="font-extrabold text-rose-700 text-xs mt-0.5">${curr} ${totalDue.toLocaleString()}</div>
+    <div class="${netDue < 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-100'} p-2 rounded-xl border">
+      <span class="text-[10px] font-semibold ${netDue < 0 ? 'text-emerald-700' : 'text-rose-700'} uppercase block">${netDue < 0 ? 'Return Pending' : 'Pending Due'}</span>
+      <div class="font-extrabold ${netDue < 0 ? 'text-emerald-700' : 'text-rose-700'} text-xs mt-0.5">${curr} ${Math.abs(netDue).toLocaleString()}</div>
     </div>
   `;
 
