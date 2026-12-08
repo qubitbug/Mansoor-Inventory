@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').catch(() => { });
     });
   }
 }
@@ -153,13 +153,12 @@ function renderCalendar() {
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `h-11 flex flex-col items-center justify-center rounded-2xl relative transition active:scale-95 ${
-      isSelected
+    btn.className = `h-11 flex flex-col items-center justify-center rounded-2xl relative transition active:scale-95 ${isSelected
         ? 'bg-indigo-600 text-white font-extrabold shadow-md ring-2 ring-indigo-400'
         : isToday
-        ? 'bg-indigo-50/80 text-indigo-700 font-bold border border-indigo-200'
-        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold'
-    }`;
+          ? 'bg-indigo-50/80 text-indigo-700 font-bold border border-indigo-200'
+          : 'bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold'
+      }`;
 
     // Day number
     let innerHTML = `<span class="text-xs leading-none">${day}</span>`;
@@ -246,9 +245,8 @@ function renderDaySheet() {
     const isDue = (Number(o.due) || 0) > 0;
     const isPayable = (o.type === 'payable');
     const card = document.createElement('div');
-    card.className = `p-4 rounded-2xl border transition shadow-sm ${
-      !isDue ? 'bg-white border-slate-100' : isPayable ? 'bg-emerald-50/30 border-emerald-200' : 'bg-rose-50/30 border-rose-200'
-    }`;
+    card.className = `p-4 rounded-2xl border transition shadow-sm ${!isDue ? 'bg-white border-slate-100' : isPayable ? 'bg-emerald-50/30 border-emerald-200' : 'bg-rose-50/30 border-rose-200'
+      }`;
 
     let statusBadge = '';
     if (!isDue) {
@@ -412,9 +410,8 @@ function renderKhata() {
     const isDue = (Number(o.due) || 0) > 0;
     const isPayable = (o.type === 'payable');
     const card = document.createElement('div');
-    card.className = `bg-white rounded-2xl p-4 shadow-sm border transition ${
-      !isDue ? 'border-slate-100' : isPayable ? 'border-emerald-200 bg-emerald-50/20' : 'border-rose-200 bg-rose-50/20'
-    }`;
+    card.className = `bg-white rounded-2xl p-4 shadow-sm border transition ${!isDue ? 'border-slate-100' : isPayable ? 'border-emerald-200 bg-emerald-50/20' : 'border-rose-200 bg-rose-50/20'
+      }`;
 
     let statusBadge = '';
     if (!isDue) {
@@ -487,7 +484,7 @@ function updateKhataBadge() {
   }
 }
 
-window.jumpToDate = function(dateStr) {
+window.jumpToDate = function (dateStr) {
   selectedDate = dateStr;
   const parts = dateStr.split('-');
   viewYear = parseInt(parts[0]);
@@ -711,7 +708,7 @@ function setupEventListeners() {
   const dueLabel = document.getElementById('orderDueLabel');
   const submitBtn = document.getElementById('orderSubmitBtn');
 
-  window.setOrderType = function(type) {
+  window.setOrderType = function (type) {
     if (!orderTypeInput) return;
     orderTypeInput.value = type;
     const isEditing = !!(document.getElementById('editOrderId')?.value);
@@ -1143,7 +1140,7 @@ function openNewOrderModal(defaultDate, defaultType) {
   document.getElementById('newOrderModal').classList.remove('hidden');
 }
 
-window.openEditOrderModal = function(orderId) {
+window.openEditOrderModal = function (orderId) {
   const order = orders.find(o => o.id === orderId);
   if (!order) return;
 
@@ -1174,7 +1171,7 @@ function closeNewOrderModal() {
   document.getElementById('newOrderModal').classList.add('hidden');
 }
 
-window.openCollectModal = function(orderId) {
+window.openCollectModal = function (orderId) {
   const order = orders.find(o => o.id === orderId);
   if (!order) return;
 
@@ -1206,7 +1203,7 @@ function closeNewNoteModal() {
   document.getElementById('noteModal').classList.add('hidden');
 }
 
-window.deleteOrder = function(orderId) {
+window.deleteOrder = function (orderId) {
   if (confirm('Delete this transaction entry?')) {
     orders = orders.filter(o => o.id !== orderId);
     saveData();
@@ -1216,7 +1213,7 @@ window.deleteOrder = function(orderId) {
   }
 };
 
-window.deleteNote = function(noteId) {
+window.deleteNote = function (noteId) {
   if (confirm('Delete this note?')) {
     notes = notes.filter(n => n.id !== noteId);
     saveData();
@@ -1225,7 +1222,7 @@ window.deleteNote = function(noteId) {
 };
 
 // WhatsApp Sharing
-window.shareWhatsApp = function(orderId) {
+window.shareWhatsApp = function (orderId) {
   const order = orders.find(o => o.id === orderId);
   if (!order || !order.custPhone) return;
 
@@ -1488,7 +1485,7 @@ function renderCardLastActivity(order) {
   </div>`;
 }
 
-window.openLogModal = function(orderId) {
+window.openLogModal = function (orderId) {
   const order = orders.find(o => o.id === orderId);
   if (!order) return;
 
@@ -1543,7 +1540,7 @@ window.openLogModal = function(orderId) {
   const badgeStyles = {
     created: { label: 'CREATED', cls: 'bg-indigo-100 text-indigo-700', dot: 'bg-indigo-500' },
     payment: { label: 'PAYMENT', cls: 'bg-sky-100 text-sky-700', dot: 'bg-sky-500' },
-    edited:  { label: 'EDITED',  cls: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500' },
+    edited: { label: 'EDITED', cls: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500' },
     cleared: { label: 'CLEARED', cls: 'bg-emerald-100 text-emerald-800', dot: 'bg-emerald-500' }
   };
 
@@ -1675,7 +1672,9 @@ function renderCustomersInto(container, searchVal) {
 
   filtered.forEach(c => {
     const custOrders = orders.filter(o => (o.custName || '').trim().toLowerCase() === c.name.toLowerCase());
-    const pendingDue = custOrders.reduce((sum, o) => sum + ((o.type !== 'payable' ? Number(o.due) : 0) || 0), 0);
+    const buyingDue = custOrders.reduce((sum, o) => sum + ((o.type !== 'payable' ? Number(o.due) : 0) || 0), 0);
+    const returnDue = custOrders.reduce((sum, o) => sum + ((o.type === 'payable' ? Number(o.due) : 0) || 0), 0);
+    const netDue = buyingDue - returnDue;
 
     const row = document.createElement('div');
     row.className = 'p-3 rounded-2xl border border-slate-100 bg-slate-50/70 hover:bg-indigo-50/50 hover:border-indigo-200 flex items-center justify-between gap-2 cursor-pointer transition';
@@ -1686,7 +1685,7 @@ function renderCustomersInto(container, searchVal) {
         <div class="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
           ${c.phone ? `<span>${escapeHtml(c.phone)}</span><span>•</span>` : ''}
           <span>${custOrders.length} entry(s)</span>
-          ${pendingDue > 0 ? `<span class="text-rose-600 font-bold">• Due: ${curr} ${pendingDue.toLocaleString()}</span>` : ''}
+          ${netDue > 0 ? `<span class="text-rose-600 font-bold">• Due: ${curr} ${netDue.toLocaleString()}</span>` : netDue < 0 ? `<span class="text-emerald-600 font-bold">• Return: ${curr} ${Math.abs(netDue).toLocaleString()}</span>` : ''}
         </div>
       </div>
       <span class="text-xs font-bold text-indigo-600 shrink-0">View →</span>
@@ -1709,7 +1708,7 @@ function renderCustomersList() {
 
 let activeDetailCustomerId = null;
 
-window.openCustomerDetailModal = function(customerId) {
+window.openCustomerDetailModal = function (customerId) {
   const cust = customers.find(c => c.id === customerId);
   if (!cust) return;
   activeDetailCustomerId = cust.id;
@@ -1764,13 +1763,17 @@ window.openCustomerDetailModal = function(customerId) {
     </div>
   `;
 
-  const dueOrder = custOrders.find(o => (Number(o.due) || 0) > 0);
+  const dueOrder = netDue > 0
+    ? custOrders.find(o => o.type !== 'payable' && (Number(o.due) || 0) > 0)
+    : netDue < 0
+      ? custOrders.find(o => o.type === 'payable' && (Number(o.due) || 0) > 0)
+      : null;
   const collectBtn = document.getElementById('custDetailCollectBtn');
   if (collectBtn) {
-    if (dueOrder) {
-      const isPayable = (dueOrder.type === 'payable');
+    if (dueOrder && netDue !== 0) {
+      const isPayable = (netDue < 0);
       collectBtn.className = `px-3 py-1.5 ${isPayable ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'} text-white font-bold text-xs rounded-xl shadow-sm active:scale-95 transition`;
-      collectBtn.textContent = isPayable ? 'Pay Due' : '+ Collect Due';
+      collectBtn.textContent = isPayable ? 'Refund Due' : '+ Collect Due';
       collectBtn.onclick = () => {
         closeCustomerDetailModal();
         window.openCollectModal(dueOrder.id);
@@ -1817,7 +1820,7 @@ window.openCustomerDetailModal = function(customerId) {
     const badgeStyles = {
       created: { label: 'CREATED', cls: 'bg-indigo-100 text-indigo-700', dot: 'bg-indigo-500' },
       payment: { label: 'PAYMENT', cls: 'bg-sky-100 text-sky-700', dot: 'bg-sky-500' },
-      edited:  { label: 'EDITED',  cls: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500' },
+      edited: { label: 'EDITED', cls: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500' },
       cleared: { label: 'CLEARED', cls: 'bg-emerald-100 text-emerald-800', dot: 'bg-emerald-500' }
     };
 
@@ -1842,11 +1845,11 @@ window.openCustomerDetailModal = function(customerId) {
   document.getElementById('customerDetailModal').classList.remove('hidden');
 };
 
-window.closeCustomerDetailModal = function() {
+window.closeCustomerDetailModal = function () {
   document.getElementById('customerDetailModal').classList.add('hidden');
 };
 
-window.selectCustomerForTransaction = function(customerId) {
+window.selectCustomerForTransaction = function (customerId) {
   const cust = customers.find(c => c.id === customerId);
   if (!cust) return;
   closeCustomersModal();
@@ -1887,7 +1890,7 @@ function addSelectedArticle(name) {
   renderSelectedArticlesChips();
 }
 
-window.removeSelectedArticle = function(name) {
+window.removeSelectedArticle = function (name) {
   selectedOrderArticles = selectedOrderArticles.filter(item => item.name !== name);
   renderSelectedArticlesChips();
 };
