@@ -471,6 +471,86 @@ function renderKhata() {
 
     listEl.appendChild(card);
   });
+
+  renderKhataDateLogs();
+}
+
+function renderKhataDateLogs() {
+  const container = document.getElementById('khataDateLogsContainer');
+  const picker = document.getElementById('khataDatePicker');
+  if (!container || !picker) return;
+
+  const targetDate = picker.value || formatDateYMD(new Date());
+  const curr = settings.currency || 'Rs.';
+  const matchedLogs = [];
+
+  orders.forEach(o => {
+    const isPayable = (o.type === 'payable');
+    const due = Number(o.due) || 0;
+    const logs = (o.logs && o.logs.length > 0) ? o.logs : [{
+      timestamp: o.date,
+      action: due > 0 ? 'created' : 'cleared',
+      text: `Total: ${curr} ${Number(o.total).toLocaleString()}, Paid: ${curr} ${Number(o.paid).toLocaleString()}`
+    }];
+
+    logs.forEach(l => {
+      let logDate = '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(l.timestamp || '')) {
+        logDate = l.timestamp;
+      } else if (l.timestamp) {
+        const d = new Date(l.timestamp);
+        if (!isNaN(d.getTime())) logDate = formatDateYMD(d);
+      }
+      if (logDate === targetDate) {
+        matchedLogs.push({
+          order: o,
+          isPayable,
+          due,
+          timestamp: l.timestamp,
+          action: l.action,
+          text: l.text
+        });
+      }
+    });
+  });
+
+  matchedLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+  container.innerHTML = '';
+  if (matchedLogs.length === 0) {
+    container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3 bg-slate-50 rounded-xl">No buying or return activity on ${escapeHtml(targetDate)}.</p>`;
+    return;
+  }
+
+  const badgeCls = {
+    created: 'bg-indigo-100 text-indigo-700',
+    payment: 'bg-sky-100 text-sky-700',
+    edited: 'bg-amber-100 text-amber-800',
+    cleared: 'bg-emerald-100 text-emerald-800'
+  };
+
+  matchedLogs.forEach(item => {
+    const o = item.order;
+    const div = document.createElement('div');
+    div.className = `p-2.5 rounded-xl border text-xs ${item.isPayable ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/40 border-rose-200'}`;
+    div.innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="font-extrabold text-slate-900 truncate">${escapeHtml(o.custName)}</span>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${item.isPayable ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${item.isPayable ? 'Return' : 'Buying'}</span>
+          <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase ${badgeCls[item.action] || badgeCls.edited}">${escapeHtml(item.action || 'log')}</span>
+        </div>
+        <span class="text-[10px] font-bold shrink-0 ${item.due > 0 ? (item.isPayable ? 'text-emerald-700' : 'text-rose-600') : 'text-emerald-600'}">
+          ${item.due > 0 ? `Bal: ${curr} ${item.due.toLocaleString()}` : 'Settled'}
+        </span>
+      </div>
+      <div class="flex items-center justify-between gap-2 mt-1">
+        <p class="text-[11px] text-slate-600 leading-snug">${escapeHtml(item.text)}</p>
+        <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(formatLogDateTime(item.timestamp))}</span>
+      </div>
+    `;
+    container.appendChild(div);
+  });
 }
 
 function updateKhataBadge() {
@@ -595,6 +675,19 @@ function setupEventListeners() {
   });
 
   document.getElementById('khataSearchInput').addEventListener('input', () => renderKhata());
+
+  const khataDatePicker = document.getElementById('khataDatePicker');
+  if (khataDatePicker) {
+    khataDatePicker.value = formatDateYMD(new Date());
+    khataDatePicker.addEventListener('change', () => renderKhataDateLogs());
+  }
+  const khataDateTodayBtn = document.getElementById('khataDateTodayBtn');
+  if (khataDateTodayBtn) {
+    khataDateTodayBtn.addEventListener('click', () => {
+      if (khataDatePicker) khataDatePicker.value = formatDateYMD(new Date());
+      renderKhataDateLogs();
+    });
+  }
 
   // Customers Directory & New Customer Modal
   const openCustBtn = document.getElementById('openCustomersModalBtn');
