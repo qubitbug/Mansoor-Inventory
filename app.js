@@ -331,7 +331,8 @@ function renderDaySheet() {
 // ==========================================
 function renderKhata() {
   const curr = settings.currency || 'Rs.';
-  const searchVal = (document.getElementById('khataSearchInput').value || '').toLowerCase().trim();
+  const searchInput = document.getElementById('khataSearchInput');
+  const searchVal = (searchInput ? searchInput.value : '').toLowerCase().trim();
 
   // Compute Total Money You Owe (Payable) vs Total Market Udhaar (Receivable)
   let totalPayable = 0;
@@ -394,6 +395,10 @@ function renderKhata() {
   });
 
   const listEl = document.getElementById('khataRecordsList');
+  if (!listEl) {
+    renderKhataDateLogs();
+    return;
+  }
   listEl.innerHTML = '';
 
   if (filtered.length === 0) {
@@ -674,7 +679,8 @@ function setupEventListeners() {
     });
   });
 
-  document.getElementById('khataSearchInput').addEventListener('input', () => renderKhata());
+  const khataSearchEl = document.getElementById('khataSearchInput');
+  if (khataSearchEl) khataSearchEl.addEventListener('input', () => renderKhata());
 
   const khataDatePicker = document.getElementById('khataDatePicker');
   if (khataDatePicker) {

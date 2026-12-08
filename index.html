@@ -214,36 +214,6 @@
         </div>
         <div id="khataDateLogsContainer" class="space-y-2"></div>
       </div>
-
-      <!-- Search & Filters -->
-      <div class="space-y-2">
-        <div class="flex items-center gap-2">
-          <button type="button" id="openCustomersModalBtn" class="flex-1 py-2.5 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl border border-indigo-200 flex items-center justify-center gap-1.5 active:scale-95 transition">
-            <span>👥 Customers List (<span id="customersCountBadge">0</span>)</span>
-          </button>
-          <button type="button" id="openAddCustomerModalBtn" class="py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm flex items-center justify-center gap-1 active:scale-95 transition">
-            <span>+ New Customer</span>
-          </button>
-        </div>
-        <div class="relative">
-          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-          </svg>
-          <input type="text" id="khataSearchInput" placeholder="Search by name or phone..." class="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
-        </div>
-
-        <div class="flex space-x-1.5 overflow-x-auto scrollbar-hide py-1">
-          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm" data-filter="all">All (<span id="khataCountAll">0</span>)</button>
-          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-50 text-emerald-700 hover:bg-emerald-100" data-filter="payable">Returns (<span id="khataCountPayable">0</span>)</button>
-          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-rose-50 text-rose-700 hover:bg-rose-100" data-filter="due">Buying Due (<span id="khataCountDue">0</span>)</button>
-          <button class="khata-filter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200" data-filter="paid">Settled (<span id="khataCountPaid">0</span>)</button>
-        </div>
-      </div>
-
-      <!-- Khata Records List -->
-      <div id="khataRecordsList" class="space-y-3">
-        <!-- Rendered by JS -->
-      </div>
     </section>
 
     <!-- ================= TAB 3: SUMMARY & DAILY NOTES ================= -->
