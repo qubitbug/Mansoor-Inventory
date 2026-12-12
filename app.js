@@ -329,45 +329,118 @@ function renderDaySheet() {
 // ==========================================
 // 3. KHATA (ALL RECORDS & DUE TRACKER)
 // ==========================================
+function getCustomerAccount(custName, excludeOrderId) {
+  const key = (custName || '').trim().toLowerCase();
+  const custOrders = key
+    ? orders.filter(o => (o.custName || '').trim().toLowerCase() === key && (!excludeOrderId || o.id !== excludeOrderId))
+    : [];
+
+  let buyingTotal = 0;
+  let buyingPaid = 0;
+  let returnTotal = 0;
+  let returnPaid = 0;
+
+  custOrders.forEach(o => {
+    const t = Number(o.total) || 0;
+    const p = Number(o.paid) || 0;
+    if (o.type === 'payable') {
+      returnTotal += t;
+      returnPaid += p;
+    } else {
+      buyingTotal += t;
+      buyingPaid += p;
+    }
+  });
+
+  // Net Goods Value = Buying Total - Return Total
+  const netTotal = buyingTotal - returnTotal;
+  // Net Cash Received by shop = Buying Paid - Return Refunded
+  const netPaid = buyingPaid - returnPaid;
+  // Net Balance = Net Total - Net Paid
+  // > 0 : Customer owes shopowner (Pending Due)
+  // < 0 : Shopowner owes customer (Return / Credit Pending)
+  // = 0 : Completely Settled
+  const netBalance = netTotal - netPaid;
+
+  return {
+    custOrders,
+    buyingTotal,
+    buyingPaid,
+    returnTotal,
+    returnPaid,
+    netTotal,
+    netPaid,
+    netBalance
+  };
+}
+
+function getUniqueCustomerAccountBalances() {
+  const seen = new Map();
+  orders.forEach(o => {
+    const key = (o.custName || '').trim().toLowerCase();
+    if (key && !seen.has(key)) {
+      seen.set(key, o.custName.trim());
+    }
+  });
+  const list = [];
+  seen.forEach((displayName, key) => {
+    const acct = getCustomerAccount(displayName);
+    list.push({ key, name: displayName, ...acct });
+  });
+  return list;
+}
+
+function formatAccountBalanceLabel(netBalance, curr) {
+  const c = curr || settings.currency || 'Rs.';
+  if (netBalance > 0) return `Due: ${c} ${netBalance.toLocaleString()}`;
+  if (netBalance < 0) return `Return/Credit: ${c} ${Math.abs(netBalance).toLocaleString()}`;
+  return 'Settled (Rs. 0)';
+}
+
 function renderKhata() {
   const curr = settings.currency || 'Rs.';
   const searchInput = document.getElementById('khataSearchInput');
   const searchVal = (searchInput ? searchInput.value : '').toLowerCase().trim();
 
-  // Compute Total Money You Owe (Payable) vs Total Market Udhaar (Receivable)
+  // Compute net totals per unique customer so Buying & Return offset properly
   let totalPayable = 0;
   let payableCount = 0;
   let totalReceivable = 0;
   let receivableCount = 0;
 
-  orders.forEach(o => {
-    const due = Number(o.due) || 0;
-    if (due > 0) {
-      if (o.type === 'payable') {
-        totalPayable += due;
-        payableCount++;
-      } else {
-        totalReceivable += due;
-        receivableCount++;
-      }
+  const accountBalances = getUniqueCustomerAccountBalances();
+  accountBalances.forEach(acct => {
+    if (acct.netBalance > 0) {
+      totalReceivable += acct.netBalance;
+      receivableCount++;
+    } else if (acct.netBalance < 0) {
+      totalPayable += Math.abs(acct.netBalance);
+      payableCount++;
     }
   });
 
   const payableEl = document.getElementById('khataTotalPayable');
   if (payableEl) payableEl.textContent = `${curr} ${totalPayable.toLocaleString()}`;
   const payableCountEl = document.getElementById('khataPayableCount');
-  if (payableCountEl) payableCountEl.textContent = `${payableCount} person(s)/supplier(s) you owe`;
+  if (payableCountEl) payableCountEl.textContent = `${payableCount} customer(s) with pending refund`;
 
-  document.getElementById('khataTotalDues').textContent = `${curr} ${totalReceivable.toLocaleString()}`;
-  document.getElementById('khataDuesCount').textContent = `${receivableCount} customer(s) with pending balance`;
+  const totalDuesEl = document.getElementById('khataTotalDues');
+  if (totalDuesEl) totalDuesEl.textContent = `${curr} ${totalReceivable.toLocaleString()}`;
+  const duesCountEl = document.getElementById('khataDuesCount');
+  if (duesCountEl) duesCountEl.textContent = `${receivableCount} customer(s) with pending balance`;
 
-  // Count filters
+  // Count filters (if filter pills exist in DOM)
   let countSettled = orders.filter(o => (Number(o.due) || 0) <= 0).length;
-  document.getElementById('khataCountAll').textContent = orders.length;
+  const countAllEl = document.getElementById('khataCountAll');
+  if (countAllEl) countAllEl.textContent = orders.length;
   const countPayableEl = document.getElementById('khataCountPayable');
   if (countPayableEl) countPayableEl.textContent = payableCount;
-  document.getElementById('khataCountDue').textContent = receivableCount;
-  document.getElementById('khataCountPaid').textContent = countSettled;
+  const countDueEl = document.getElementById('khataCountDue');
+  if (countDueEl) countDueEl.textContent = receivableCount;
+  const countPaidEl = document.getElementById('khataCountPaid');
+  if (countPaidEl) countPaidEl.textContent = countSettled;
+
+  updateKhataBadge();
 
   // Filter
   let filtered = orders.filter(o => {
@@ -536,6 +609,15 @@ function renderKhataDateLogs() {
 
   matchedLogs.forEach(item => {
     const o = item.order;
+    const custAcct = getCustomerAccount(o.custName);
+    const netBal = custAcct.netBalance;
+    const balClass = netBal > 0 ? 'text-rose-600' : netBal < 0 ? 'text-emerald-700' : 'text-emerald-600';
+    const balText = netBal > 0
+      ? `Due: ${curr} ${netBal.toLocaleString()}`
+      : netBal < 0
+        ? `Return: ${curr} ${Math.abs(netBal).toLocaleString()}`
+        : 'Settled';
+
     const div = document.createElement('div');
     div.className = `p-2.5 rounded-xl border text-xs ${item.isPayable ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/40 border-rose-200'}`;
     div.innerHTML = `
@@ -545,8 +627,8 @@ function renderKhataDateLogs() {
           <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${item.isPayable ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${item.isPayable ? 'Return' : 'Buying'}</span>
           <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase ${badgeCls[item.action] || badgeCls.edited}">${escapeHtml(item.action || 'log')}</span>
         </div>
-        <span class="text-[10px] font-bold shrink-0 ${item.due > 0 ? (item.isPayable ? 'text-emerald-700' : 'text-rose-600') : 'text-emerald-600'}">
-          ${item.due > 0 ? `Bal: ${curr} ${item.due.toLocaleString()}` : 'Settled'}
+        <span class="text-[10px] font-bold shrink-0 ${balClass}">
+          ${balText}
         </span>
       </div>
       <div class="flex items-center justify-between gap-2 mt-1">
@@ -559,8 +641,9 @@ function renderKhataDateLogs() {
 }
 
 function updateKhataBadge() {
-  const duesCount = orders.filter(o => (Number(o.due) || 0) > 0).length;
+  const duesCount = getUniqueCustomerAccountBalances().filter(a => a.netBalance !== 0).length;
   const badge = document.getElementById('navDueBadge');
+  if (!badge) return;
   if (duesCount > 0) {
     badge.textContent = duesCount;
     badge.classList.remove('hidden');
@@ -587,13 +670,20 @@ function renderSummary() {
   let totalCollected = 0;
 
   orders.forEach(o => {
-    totalSales += (Number(o.total) || 0);
-    totalCollected += (Number(o.paid) || 0);
+    const t = Number(o.total) || 0;
+    const p = Number(o.paid) || 0;
+    if (o.type === 'payable') {
+      totalSales -= t;
+      totalCollected -= p;
+    } else {
+      totalSales += t;
+      totalCollected += p;
+    }
   });
 
-  document.getElementById('summarySales').textContent = `${curr} ${totalSales.toLocaleString()}`;
-  document.getElementById('summarySalesSub').textContent = `${orders.length} total orders recorded`;
-  document.getElementById('summaryCollected').textContent = `${curr} ${totalCollected.toLocaleString()}`;
+  document.getElementById('summarySales').textContent = `${curr} ${Math.max(0, totalSales).toLocaleString()}`;
+  document.getElementById('summarySalesSub').textContent = `${orders.length} total transactions recorded`;
+  document.getElementById('summaryCollected').textContent = `${curr} ${Math.max(0, totalCollected).toLocaleString()}`;
 
   renderNotes();
 }
@@ -654,12 +744,21 @@ function setupEventListeners() {
   if (diaryAddCustBtn) diaryAddCustBtn.addEventListener('click', () => openNewCustomerModal(false));
 
   // Add Transaction Buttons
-  document.getElementById('navAddBtn').addEventListener('click', () => openNewOrderModal(selectedDate));
+  document.getElementById('navAddBtn').addEventListener('click', () => {
+    reopenCustomerDetailId = null;
+    openNewOrderModal(selectedDate);
+  });
   document.getElementById('addNoteBtn').addEventListener('click', () => openNewNoteModal());
 
   // Modal Closers
-  document.getElementById('closeOrderModalBtn').addEventListener('click', () => closeNewOrderModal());
-  document.getElementById('closeCollectModalBtn').addEventListener('click', () => closeCollectModal());
+  document.getElementById('closeOrderModalBtn').addEventListener('click', () => {
+    reopenCustomerDetailId = null;
+    closeNewOrderModal();
+  });
+  document.getElementById('closeCollectModalBtn').addEventListener('click', () => {
+    reopenCustomerDetailId = null;
+    closeCollectModal();
+  });
   document.getElementById('closeNoteModalBtn').addEventListener('click', () => closeNewNoteModal());
   const closeLogBtn = document.getElementById('closeLogModalBtn');
   if (closeLogBtn) closeLogBtn.addEventListener('click', () => closeLogModal());
@@ -715,11 +814,12 @@ function setupEventListeners() {
   const backToCustBtn = document.getElementById('backToCustomersBtn');
   if (backToCustBtn) backToCustBtn.addEventListener('click', () => {
     closeCustomerDetailModal();
-    openCustomersModal();
+    if (activeTab !== 'tab-diary') switchTab('tab-diary');
   });
   const custDetailAddBtn = document.getElementById('custDetailAddTxBtn');
   if (custDetailAddBtn) custDetailAddBtn.addEventListener('click', () => {
     if (activeDetailCustomerId) {
+      reopenCustomerDetailId = activeDetailCustomerId;
       closeCustomerDetailModal();
       window.selectCustomerForTransaction(activeDetailCustomerId);
     }
@@ -729,12 +829,23 @@ function setupEventListeners() {
   if (orderCustSelect) {
     orderCustSelect.addEventListener('change', (e) => {
       const cId = e.target.value;
-      if (!cId) return;
+      if (!cId) {
+        if (window.updateOrderDuePreview) window.updateOrderDuePreview();
+        return;
+      }
       const cust = customers.find(c => c.id === cId);
       if (cust) {
         document.getElementById('orderCustName').value = cust.name || '';
         document.getElementById('orderCustPhone').value = cust.phone || '';
+        if (window.updateOrderDuePreview) window.updateOrderDuePreview();
       }
+    });
+  }
+
+  const orderCustNameEl = document.getElementById('orderCustName');
+  if (orderCustNameEl) {
+    orderCustNameEl.addEventListener('input', () => {
+      if (window.updateOrderDuePreview) window.updateOrderDuePreview();
     });
   }
 
@@ -751,6 +862,7 @@ function setupEventListeners() {
       updateCustomersCountBadge();
       populateCustomerSelect(cust.id);
       renderCustomersList();
+      renderDiaryCustomers();
       closeNewCustomerModal();
 
       if (addingCustomerFromOrder) {
@@ -758,6 +870,7 @@ function setupEventListeners() {
         document.getElementById('orderCustPhone').value = cust.phone || '';
         const sel = document.getElementById('orderCustomerSelect');
         if (sel) sel.value = cust.id;
+        if (window.updateOrderDuePreview) window.updateOrderDuePreview();
       }
     });
   }
@@ -804,6 +917,7 @@ function setupEventListeners() {
   const orderForm = document.getElementById('orderForm');
   const moneySection = document.getElementById('orderMoneySection');
   const totalLabel = document.getElementById('orderTotalLabel');
+  const paidLabel = document.getElementById('orderPaidLabel');
   const dueLabel = document.getElementById('orderDueLabel');
   const submitBtn = document.getElementById('orderSubmitBtn');
 
@@ -847,6 +961,7 @@ function setupEventListeners() {
       if (partyInput) partyInput.placeholder = 'e.g. Tariq Khan';
       if (moneySection) moneySection.className = 'bg-white p-3.5 rounded-2xl border-2 border-emerald-300 shadow-sm space-y-2.5 transition-colors';
       if (totalLabel) totalLabel.textContent = 'Total Return Amount (Rs.) *';
+      if (paidLabel) paidLabel.textContent = 'Amount Returned Now (Rs.)';
       if (dueLabel) {
         dueLabel.className = 'text-emerald-900 font-bold';
         dueLabel.textContent = 'Pending Return (To Refund):';
@@ -902,6 +1017,7 @@ function setupEventListeners() {
       if (partyInput) partyInput.placeholder = 'e.g. Tariq Khan';
       if (moneySection) moneySection.className = 'bg-white p-3.5 rounded-2xl border-2 border-rose-300 shadow-sm space-y-2.5 transition-colors';
       if (totalLabel) totalLabel.textContent = 'Total Bill Amount (Rs.) *';
+      if (paidLabel) paidLabel.textContent = 'Amount Paid Now (Rs.)';
       if (dueLabel) {
         dueLabel.className = 'text-rose-900 font-bold';
         dueLabel.textContent = 'Remaining Balance (Customer Due):';
@@ -940,21 +1056,60 @@ function setupEventListeners() {
   const dueDisplay = document.getElementById('orderDueDisplay');
 
   function updateDueCalc() {
+    const curr = settings.currency || 'Rs.';
     const total = parseFloat(totalInput.value) || 0;
     const paid = parseFloat(paidInput.value) || 0;
     const due = Math.max(0, total - paid);
-    dueDisplay.textContent = `Rs. ${due.toLocaleString()}`;
+    const extra = Math.max(0, paid - total);
     const currentType = document.getElementById('orderType') ? document.getElementById('orderType').value : 'receivable';
 
-    if (currentType === 'payable') {
-      dueDisplay.className = (due > 0) ? 'text-base font-bold text-emerald-700' : 'text-base font-bold text-slate-500';
+    if (extra > 0) {
+      dueDisplay.textContent = `Credit ${curr} ${extra.toLocaleString()}`;
+      dueDisplay.className = 'text-base font-bold text-indigo-600';
     } else {
-      dueDisplay.className = (due > 0) ? 'text-base font-bold text-rose-600' : 'text-base font-bold text-emerald-600';
+      dueDisplay.textContent = `${curr} ${due.toLocaleString()}`;
+      if (currentType === 'payable') {
+        dueDisplay.className = (due > 0) ? 'text-base font-bold text-emerald-700' : 'text-base font-bold text-slate-500';
+      } else {
+        dueDisplay.className = (due > 0) ? 'text-base font-bold text-rose-600' : 'text-base font-bold text-emerald-600';
+      }
+    }
+
+    // Live customer running balance preview (shows how previous due/credit carries over in the same record)
+    const previewBox = document.getElementById('orderAccountPreview');
+    const prevEl = document.getElementById('orderPrevBalanceText');
+    const newEl = document.getElementById('orderNewBalanceText');
+    const custNameVal = (document.getElementById('orderCustName')?.value || '').trim();
+    const editIdVal = document.getElementById('editOrderId')?.value || '';
+
+    if (previewBox && prevEl && newEl && custNameVal) {
+      const prevAcct = getCustomerAccount(custNameVal, editIdVal || null);
+      const prevBal = prevAcct.netBalance;
+      const entryDelta = (currentType === 'payable') ? -(total - paid) : (total - paid);
+      const newBal = prevBal + entryDelta;
+
+      if (prevBal !== 0 || extra > 0) {
+        previewBox.classList.remove('hidden');
+        prevEl.textContent = formatAccountBalanceLabel(prevBal, curr);
+        newEl.textContent = formatAccountBalanceLabel(newBal, curr);
+        newEl.className = newBal > 0 ? 'text-rose-600 font-black' : newBal < 0 ? 'text-emerald-700 font-black' : 'text-emerald-600 font-black';
+      } else {
+        previewBox.classList.add('hidden');
+      }
+    } else if (previewBox) {
+      previewBox.classList.add('hidden');
     }
   }
+  window.updateOrderDuePreview = updateDueCalc;
 
   totalInput.addEventListener('input', updateDueCalc);
   paidInput.addEventListener('input', updateDueCalc);
+
+  // Live preview of remaining balance inside Collect / Refund modal
+  const collectAmountInput = document.getElementById('collectAmount');
+  if (collectAmountInput) {
+    collectAmountInput.addEventListener('input', () => updateCollectAfterPreview());
+  }
 
   document.getElementById('payAllBtn').addEventListener('click', () => {
     paidInput.value = totalInput.value;
@@ -982,6 +1137,7 @@ function setupEventListeners() {
     const articleSummary = getSelectedArticlesSummary();
     const rawNotesText = document.getElementById('orderNotes').value.trim();
     const notesText = articleSummary ? (rawNotesText ? `[${articleSummary}] ${rawNotesText}` : `[${articleSummary}]`) : rawNotesText;
+    const prevBalance = getCustomerAccount(custName, editId || null).netBalance;
 
     if (editId) {
       const existing = orders.find(o => o.id === editId);
@@ -989,11 +1145,10 @@ function setupEventListeners() {
         const oldType = existing.type || 'receivable';
         const oldTotal = Number(existing.total) || 0;
         const oldPaid = Number(existing.paid) || 0;
-        const oldDue = Number(existing.due) || 0;
         const changes = [];
 
         if (oldType !== type) {
-          changes.push(`Type: ${oldType === 'payable' ? 'You Owe' : 'Customer Owes'} → ${type === 'payable' ? 'You Owe' : 'Customer Owes'}`);
+          changes.push(`Type: ${oldType === 'payable' ? 'Return' : 'Buying'} → ${type === 'payable' ? 'Return' : 'Buying'}`);
         }
         if (existing.custName !== custName) changes.push(`Name: "${existing.custName}" → "${custName}"`);
         if ((existing.custPhone || '') !== custPhone) changes.push(`Phone: "${existing.custPhone || 'None'}" → "${custPhone || 'None'}"`);
@@ -1023,12 +1178,13 @@ function setupEventListeners() {
           });
         }
 
+        const newBalance = getCustomerAccount(custName).netBalance;
         if (changes.length > 0) {
-          if (oldDue > 0 && due === 0) {
-            addOrderLog(existing, 'cleared', `Edited & Balance Cleared (${changes.join('; ')})`);
-            showSettledAnimation(custName, `Balance cleared (${curr} ${total.toLocaleString()})`);
+          if (prevBalance !== 0 && newBalance === 0) {
+            addOrderLog(existing, 'cleared', `Edited & Account Settled (${changes.join('; ')})`);
+            showSettledAnimation(custName, `Balance cleared!`);
           } else {
-            addOrderLog(existing, 'edited', `Edited: ${changes.join('; ')}`);
+            addOrderLog(existing, 'edited', `Edited: ${changes.join('; ')} • ${formatAccountBalanceLabel(newBalance, curr)}`);
           }
         }
       }
@@ -1048,14 +1204,26 @@ function setupEventListeners() {
         payments: paid > 0 ? [{ date, timestamp: nowIso, amount: paid, method }] : [],
         logs: []
       };
-      if (due === 0) {
-        addOrderLog(newOrder, 'cleared', `Entry created & cleared (Full Paid: ${curr} ${paid.toLocaleString()} via ${method})`);
-      } else if (paid > 0) {
-        addOrderLog(newOrder, 'created', `Entry created — Total: ${curr} ${total.toLocaleString()}, Paid: ${curr} ${paid.toLocaleString()}, Due: ${curr} ${due.toLocaleString()} (${method})`);
-      } else {
-        addOrderLog(newOrder, 'created', `Entry created (Full Udhaar) — Total: ${curr} ${total.toLocaleString()}, Due: ${curr} ${due.toLocaleString()}`);
-      }
       orders.unshift(newOrder);
+
+      const newBalance = getCustomerAccount(custName).netBalance;
+      const isReturn = (newOrder.type === 'payable');
+      const paidWord = isReturn ? 'Refunded' : 'Paid';
+      const itemPrefix = notesText ? `${notesText} — ` : '';
+      const balSuffix = newBalance === 0
+        ? 'Account Settled!'
+        : newBalance > 0
+          ? `Account Due: ${curr} ${newBalance.toLocaleString()}`
+          : `Return/Credit Pending: ${curr} ${Math.abs(newBalance).toLocaleString()}`;
+
+      if (newBalance === 0) {
+        addOrderLog(newOrder, 'cleared', `${itemPrefix}Total: ${curr} ${total.toLocaleString()}, ${paidWord}: ${curr} ${paid.toLocaleString()} (${method}) — ${balSuffix}`);
+        if (prevBalance !== 0) {
+          showSettledAnimation(custName, 'Account Settled!');
+        }
+      } else {
+        addOrderLog(newOrder, 'created', `${itemPrefix}Total: ${curr} ${total.toLocaleString()}, ${paidWord}: ${curr} ${paid.toLocaleString()} (${method}) • ${balSuffix}`);
+      }
     }
 
     upsertCustomer(custName, custPhone);
@@ -1073,41 +1241,135 @@ function setupEventListeners() {
     renderDaySheet();
     renderKhata();
     renderSummary();
+
+    if (reopenCustomerDetailId) {
+      const idToOpen = reopenCustomerDetailId;
+      reopenCustomerDetailId = null;
+      window.openCustomerDetailModal(idToOpen);
+    }
   });
 
-  // Submit Collect Payment Form
+  // Submit Collect / Refund Payment Form (Supports Customer-Level Net Balance & Single Order)
   document.getElementById('collectPayForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const curr = settings.currency || 'Rs.';
     const orderId = document.getElementById('collectOrderId').value;
+    const customerKey = document.getElementById('collectCustomerKey') ? document.getElementById('collectCustomerKey').value : '';
     const payAmt = parseFloat(document.getElementById('collectAmount').value) || 0;
     const method = document.getElementById('collectMethod').value;
     const todayStr = formatDateYMD(new Date());
 
-    const order = orders.find(o => o.id === orderId);
-    if (!order) return;
+    if (payAmt <= 0) return;
 
-    if (payAmt > 0) {
-      const currentDue = Number(order.due) || 0;
-      const actualPay = currentDue > 0 ? Math.min(payAmt, currentDue) : payAmt;
+    if (customerKey) {
+      const acct = getCustomerAccount(customerKey);
+      const netBal = acct.netBalance;
+      if (netBal === 0 || acct.custOrders.length === 0) {
+        closeCollectModal();
+        return;
+      }
+
+      const isRefund = (netBal < 0);
+      const actualPay = Math.min(payAmt, Math.abs(netBal));
       const nowIso = new Date().toISOString();
-      order.paid = Math.min(Number(order.total) || 0, (Number(order.paid) || 0) + actualPay);
-      order.due = Math.max(0, (Number(order.total) || 0) - order.paid);
-      if (!order.payments) order.payments = [];
-      order.payments.push({
-        date: todayStr,
-        timestamp: nowIso,
-        amount: actualPay,
-        method
-      });
+      const custDisplayName = acct.custOrders[0].custName;
 
-      const isPayable = (order.type === 'payable');
-      const verb = isPayable ? 'Paid' : 'Collected';
-      if (order.due === 0) {
-        addOrderLog(order, 'cleared', `${verb} ${curr} ${actualPay.toLocaleString()} (${method}) — Balance Cleared!`);
-        showSettledAnimation(order.custName, `${verb} ${curr} ${actualPay.toLocaleString()} • All Clear!`);
+      // Distribute payment cleanly across the customer's orders so total netBalance shifts by exact actualPay
+      let remaining = actualPay;
+      let logTargetOrder = null;
+      const oldestFirst = [...acct.custOrders].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      if (!isRefund) {
+        // Customer paying shopowner (reduces netBalance)
+        const openBuyings = oldestFirst.filter(o => o.type !== 'payable' && (Number(o.total) || 0) > (Number(o.paid) || 0));
+        for (const o of openBuyings) {
+          if (remaining <= 0) break;
+          const room = (Number(o.total) || 0) - (Number(o.paid) || 0);
+          const applied = Math.min(remaining, room);
+          o.paid = (Number(o.paid) || 0) + applied;
+          o.due = Math.max(0, (Number(o.total) || 0) - o.paid);
+          if (!o.payments) o.payments = [];
+          o.payments.push({ date: todayStr, timestamp: nowIso, amount: applied, method });
+          remaining -= applied;
+          logTargetOrder = o;
+        }
+        if (remaining > 0) {
+          const fallbackBuying = oldestFirst.filter(o => o.type !== 'payable').pop();
+          if (fallbackBuying) {
+            fallbackBuying.paid = (Number(fallbackBuying.paid) || 0) + remaining;
+            fallbackBuying.due = Math.max(0, (Number(fallbackBuying.total) || 0) - fallbackBuying.paid);
+            if (!fallbackBuying.payments) fallbackBuying.payments = [];
+            fallbackBuying.payments.push({ date: todayStr, timestamp: nowIso, amount: remaining, method });
+            logTargetOrder = fallbackBuying;
+            remaining = 0;
+          } else {
+            const fallbackReturn = oldestFirst[oldestFirst.length - 1];
+            fallbackReturn.paid = (Number(fallbackReturn.paid) || 0) - remaining;
+            fallbackReturn.due = Math.max(0, (Number(fallbackReturn.total) || 0) - fallbackReturn.paid);
+            logTargetOrder = fallbackReturn;
+            remaining = 0;
+          }
+        }
       } else {
-        addOrderLog(order, 'payment', `${verb} ${curr} ${actualPay.toLocaleString()} (${method}) — Remaining Due: ${curr} ${order.due.toLocaleString()}`);
+        // Shopowner refunding customer (moves negative netBalance toward 0)
+        const openReturns = oldestFirst.filter(o => o.type === 'payable' && (Number(o.total) || 0) > (Number(o.paid) || 0));
+        for (const o of openReturns) {
+          if (remaining <= 0) break;
+          const room = (Number(o.total) || 0) - (Number(o.paid) || 0);
+          const applied = Math.min(remaining, room);
+          o.paid = (Number(o.paid) || 0) + applied;
+          o.due = Math.max(0, (Number(o.total) || 0) - o.paid);
+          if (!o.payments) o.payments = [];
+          o.payments.push({ date: todayStr, timestamp: nowIso, amount: applied, method });
+          remaining -= applied;
+          logTargetOrder = o;
+        }
+        if (remaining > 0) {
+          const overpaidBuyings = oldestFirst.filter(o => o.type !== 'payable' && (Number(o.paid) || 0) > (Number(o.total) || 0));
+          for (const o of overpaidBuyings) {
+            if (remaining <= 0) break;
+            const excess = (Number(o.paid) || 0) - (Number(o.total) || 0);
+            const applied = Math.min(remaining, excess);
+            o.paid = (Number(o.paid) || 0) - applied;
+            o.due = Math.max(0, (Number(o.total) || 0) - o.paid);
+            if (!o.payments) o.payments = [];
+            o.payments.push({ date: todayStr, timestamp: nowIso, amount: -applied, method, note: 'Refund' });
+            remaining -= applied;
+            logTargetOrder = o;
+          }
+        }
+        if (remaining > 0) {
+          const fallbackReturn = oldestFirst.filter(o => o.type === 'payable').pop();
+          if (fallbackReturn) {
+            fallbackReturn.paid = (Number(fallbackReturn.paid) || 0) + remaining;
+            fallbackReturn.due = Math.max(0, (Number(fallbackReturn.total) || 0) - fallbackReturn.paid);
+            if (!fallbackReturn.payments) fallbackReturn.payments = [];
+            fallbackReturn.payments.push({ date: todayStr, timestamp: nowIso, amount: remaining, method });
+            logTargetOrder = fallbackReturn;
+            remaining = 0;
+          } else {
+            const fallbackBuying = oldestFirst[oldestFirst.length - 1];
+            fallbackBuying.paid = (Number(fallbackBuying.paid) || 0) - remaining;
+            fallbackBuying.due = Math.max(0, (Number(fallbackBuying.total) || 0) - fallbackBuying.paid);
+            logTargetOrder = fallbackBuying;
+            remaining = 0;
+          }
+        }
+      }
+
+      const updatedAcct = getCustomerAccount(customerKey);
+      const newNet = updatedAcct.netBalance;
+      const verb = isRefund ? 'Refunded' : 'Collected';
+
+      if (logTargetOrder) {
+        if (newNet === 0) {
+          addOrderLog(logTargetOrder, 'cleared', `${verb} ${curr} ${actualPay.toLocaleString()} (${method}) — Balance Cleared!`);
+          showSettledAnimation(custDisplayName, `${verb} ${curr} ${actualPay.toLocaleString()} • All Clear!`);
+        } else if (newNet > 0) {
+          addOrderLog(logTargetOrder, 'payment', `${verb} ${curr} ${actualPay.toLocaleString()} (${method}) — Remaining Due: ${curr} ${newNet.toLocaleString()}`);
+        } else {
+          addOrderLog(logTargetOrder, 'payment', `${verb} ${curr} ${actualPay.toLocaleString()} (${method}) — Remaining Return: ${curr} ${Math.abs(newNet).toLocaleString()}`);
+        }
       }
 
       saveData();
@@ -1115,7 +1377,49 @@ function setupEventListeners() {
       renderCalendar();
       renderDaySheet();
       renderKhata();
+      renderSummary();
+
+      if (reopenCustomerDetailId) {
+        const idToOpen = reopenCustomerDetailId;
+        reopenCustomerDetailId = null;
+        window.openCustomerDetailModal(idToOpen);
+      }
+      return;
     }
+
+    // Legacy single-order fallback
+    const order = orders.find(o => o.id === orderId);
+    if (!order) return;
+
+    const currentDue = Number(order.due) || 0;
+    const actualPay = currentDue > 0 ? Math.min(payAmt, currentDue) : payAmt;
+    const nowIso = new Date().toISOString();
+    order.paid = Math.min(Number(order.total) || 0, (Number(order.paid) || 0) + actualPay);
+    order.due = Math.max(0, (Number(order.total) || 0) - order.paid);
+    if (!order.payments) order.payments = [];
+    order.payments.push({
+      date: todayStr,
+      timestamp: nowIso,
+      amount: actualPay,
+      method
+    });
+
+    const isPayable = (order.type === 'payable');
+    const verb = isPayable ? 'Refunded' : 'Collected';
+    const newNet = getCustomerAccount(order.custName).netBalance;
+    if (newNet === 0) {
+      addOrderLog(order, 'cleared', `${verb} ${curr} ${actualPay.toLocaleString()} (${method}) — Balance Cleared!`);
+      showSettledAnimation(order.custName, `${verb} ${curr} ${actualPay.toLocaleString()} • All Clear!`);
+    } else {
+      addOrderLog(order, 'payment', `${verb} ${curr} ${actualPay.toLocaleString()} (${method}) — ${formatAccountBalanceLabel(newNet, curr)}`);
+    }
+
+    saveData();
+    closeCollectModal();
+    renderCalendar();
+    renderDaySheet();
+    renderKhata();
+    renderSummary();
   });
 
   // Submit Note Form
@@ -1150,11 +1454,13 @@ function setupEventListeners() {
   // Backup JSON
   document.getElementById('exportJsonBtn').addEventListener('click', () => {
     const backup = {
-      version: '2.0',
+      version: '2.1',
       exportDate: new Date().toISOString(),
       storeName: settings.storeName,
       orders,
-      notes
+      notes,
+      customers,
+      articles
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1175,11 +1481,16 @@ function setupEventListeners() {
         const data = JSON.parse(event.target.result);
         if (data.orders) orders = data.orders;
         if (data.notes) notes = data.notes;
+        if (data.customers) customers = data.customers;
+        if (data.articles) articles = data.articles;
         if (data.storeName) settings.storeName = data.storeName;
+        syncCustomersFromOrders();
         saveData();
+        updateCustomersCountBadge();
         renderCalendar();
         renderDaySheet();
         renderKhata();
+        renderSummary();
         alert('Backup data restored successfully!');
       } catch (err) {
         alert('Invalid backup file. Please select a valid JSON backup.');
@@ -1270,26 +1581,103 @@ function closeNewOrderModal() {
   document.getElementById('newOrderModal').classList.add('hidden');
 }
 
+let collectTargetPendingAmount = 0;
+let collectTargetIsRefund = false;
+let reopenCustomerDetailId = null;
+
+function updateCollectAfterPreview() {
+  const afterEl = document.getElementById('collectAfterBalance');
+  const amtInput = document.getElementById('collectAmount');
+  if (!afterEl || !amtInput) return;
+  const curr = settings.currency || 'Rs.';
+  const entered = parseFloat(amtInput.value) || 0;
+  const rem = Math.max(0, collectTargetPendingAmount - Math.min(entered, collectTargetPendingAmount));
+  if (entered <= 0) {
+    afterEl.textContent = '';
+  } else if (rem === 0) {
+    afterEl.textContent = '✓ Balance will be completely cleared!';
+    afterEl.className = 'text-[11px] font-bold text-emerald-600 mt-1 text-right';
+  } else {
+    afterEl.textContent = `Remaining in record after payment: ${curr} ${rem.toLocaleString()}`;
+    afterEl.className = `text-[11px] font-bold ${collectTargetIsRefund ? 'text-emerald-700' : 'text-rose-600'} mt-1 text-right`;
+  }
+}
+
+window.openCustomerCollectModal = function (custName) {
+  const acct = getCustomerAccount(custName);
+  const netBal = acct.netBalance;
+  if (netBal === 0) return;
+
+  const curr = settings.currency || 'Rs.';
+  const isRefund = (netBal < 0);
+  const absBal = Math.abs(netBal);
+  collectTargetPendingAmount = absBal;
+  collectTargetIsRefund = isRefund;
+
+  document.getElementById('collectOrderId').value = '';
+  const custKeyEl = document.getElementById('collectCustomerKey');
+  if (custKeyEl) custKeyEl.value = custName;
+
+  document.getElementById('collectCustomerName').textContent = isRefund ? `Refund to: ${custName}` : `Customer: ${custName}`;
+  document.getElementById('collectCurrentDue').textContent = `${curr} ${absBal.toLocaleString()}`;
+  const amtInput = document.getElementById('collectAmount');
+  amtInput.value = absBal;
+  amtInput.max = absBal;
+
+  const dueBox = document.getElementById('collectDueBox');
+  const dueBoxLabel = document.getElementById('collectDueBoxLabel');
+  const dueValEl = document.getElementById('collectCurrentDue');
+  if (dueBox) dueBox.className = isRefund ? 'bg-emerald-50 p-3 rounded-xl border border-emerald-200 text-center' : 'bg-rose-50 p-3 rounded-xl border border-rose-100 text-center';
+  if (dueBoxLabel) {
+    dueBoxLabel.className = isRefund ? 'text-xs text-emerald-700 font-semibold' : 'text-xs text-rose-600 font-semibold';
+    dueBoxLabel.textContent = isRefund ? 'Current Pending Return / Credit:' : 'Current Pending Balance:';
+  }
+  if (dueValEl) dueValEl.className = isRefund ? 'text-xl font-extrabold text-emerald-700 mt-0.5' : 'text-xl font-extrabold text-rose-700 mt-0.5';
+
+  const amtLabel = document.getElementById('collectAmountLabel');
+  if (amtLabel) amtLabel.textContent = isRefund ? 'Amount Refunding Now (Rs.)' : 'Amount Receiving Now (Rs.)';
+
+  const titleEl = document.getElementById('collectModalTitle');
+  if (titleEl) titleEl.textContent = isRefund ? 'Refund Return Balance' : 'Collect Due Payment';
+
+  const submitBtn = document.getElementById('collectSubmitBtn');
+  if (submitBtn) submitBtn.textContent = isRefund ? 'Confirm Refund Sent' : 'Confirm Payment Received';
+
+  updateCollectAfterPreview();
+  document.getElementById('collectPayModal').classList.remove('hidden');
+};
+
 window.openCollectModal = function (orderId) {
   const order = orders.find(o => o.id === orderId);
   if (!order) return;
 
   const isPayable = (order.type === 'payable');
+  const curr = settings.currency || 'Rs.';
+  collectTargetPendingAmount = Number(order.due) || 0;
+  collectTargetIsRefund = isPayable;
+
   document.getElementById('collectOrderId').value = order.id;
-  document.getElementById('collectCustomerName').textContent = isPayable ? `To: ${order.custName}` : `Customer: ${order.custName}`;
-  document.getElementById('collectCurrentDue').textContent = `Rs. ${Number(order.due).toLocaleString()}`;
-  document.getElementById('collectAmount').value = order.due;
+  const custKeyEl = document.getElementById('collectCustomerKey');
+  if (custKeyEl) custKeyEl.value = '';
+  document.getElementById('collectCustomerName').textContent = isPayable ? `Refund to: ${order.custName}` : `Customer: ${order.custName}`;
+  document.getElementById('collectCurrentDue').textContent = `${curr} ${Number(order.due).toLocaleString()}`;
+  const amtInput = document.getElementById('collectAmount');
+  amtInput.value = order.due;
+  amtInput.max = order.due;
 
   const titleEl = document.getElementById('collectModalTitle');
-  if (titleEl) titleEl.textContent = isPayable ? 'Pay Due Balance' : 'Collect Due Payment';
+  if (titleEl) titleEl.textContent = isPayable ? 'Refund Return Balance' : 'Collect Due Payment';
 
   const submitBtn = document.getElementById('collectSubmitBtn');
-  if (submitBtn) submitBtn.textContent = isPayable ? 'Confirm Payment Sent' : 'Confirm Payment Received';
+  if (submitBtn) submitBtn.textContent = isPayable ? 'Confirm Refund Sent' : 'Confirm Payment Received';
 
+  updateCollectAfterPreview();
   document.getElementById('collectPayModal').classList.remove('hidden');
 };
 
 function closeCollectModal() {
+  const custKeyEl = document.getElementById('collectCustomerKey');
+  if (custKeyEl) custKeyEl.value = '';
   document.getElementById('collectPayModal').classList.add('hidden');
 }
 
@@ -1770,10 +2158,9 @@ function renderCustomersInto(container, searchVal) {
   }
 
   filtered.forEach(c => {
-    const custOrders = orders.filter(o => (o.custName || '').trim().toLowerCase() === c.name.toLowerCase());
-    const buyingDue = custOrders.reduce((sum, o) => sum + ((o.type !== 'payable' ? Number(o.due) : 0) || 0), 0);
-    const returnDue = custOrders.reduce((sum, o) => sum + ((o.type === 'payable' ? Number(o.due) : 0) || 0), 0);
-    const netDue = buyingDue - returnDue;
+    const acct = getCustomerAccount(c.name);
+    const custOrders = acct.custOrders;
+    const netDue = acct.netBalance;
 
     const row = document.createElement('div');
     row.className = 'p-3 rounded-2xl border border-slate-100 bg-slate-50/70 hover:bg-indigo-50/50 hover:border-indigo-200 flex items-center justify-between gap-2 cursor-pointer transition';
@@ -1814,68 +2201,46 @@ window.openCustomerDetailModal = function (customerId) {
 
   closeCustomersModal();
   const curr = settings.currency || 'Rs.';
-  const custOrders = orders
-    .filter(o => (o.custName || '').trim().toLowerCase() === cust.name.toLowerCase())
-    .sort((a, b) => new Date(b.date) - new Date(a.date));
+  const acct = getCustomerAccount(cust.name);
+  const custOrders = [...acct.custOrders].sort((a, b) => new Date(b.date) - new Date(a.date));
 
   document.getElementById('custDetailName').textContent = cust.name;
   document.getElementById('custDetailPhone').textContent = cust.phone ? cust.phone : 'No phone number saved';
 
-  let buyingTotal = 0;
-  let buyingPaid = 0;
-  let buyingDue = 0;
-  let returnTotal = 0;
-  let returnPaid = 0;
-  let returnDue = 0;
+  const netTotal = acct.netTotal;
+  const netPaid = acct.netPaid;
+  const netDue = acct.netBalance;
 
-  custOrders.forEach(o => {
-    const t = Number(o.total) || 0;
-    const d = Math.max(0, Number(o.due) || 0);
-    const p = Math.min(t, Number(o.paid) || 0);
-    if (o.type === 'payable') {
-      returnTotal += t;
-      returnPaid += p;
-      returnDue += d;
-    } else {
-      buyingTotal += t;
-      buyingPaid += p;
-      buyingDue += d;
-    }
-  });
-
-  const netTotal = Math.max(0, buyingTotal - returnTotal);
-  const netPaid = Math.max(0, buyingPaid - returnPaid);
-  const netDue = buyingDue - returnDue;
+  const totalBoxLabel = netTotal < 0 ? 'Net Return' : 'Net Total';
+  const totalBoxVal = Math.abs(netTotal);
+  const paidBoxLabel = netPaid < 0 ? 'Net Refunded' : 'Net Paid';
+  const paidBoxVal = Math.abs(netPaid);
 
   document.getElementById('custDetailSummary').innerHTML = `
     <div class="bg-white p-2 rounded-xl border border-slate-100">
-      <span class="text-[10px] font-semibold text-slate-500 uppercase block">Net Total</span>
-      <div class="font-extrabold text-slate-800 text-xs mt-0.5">${curr} ${netTotal.toLocaleString()}</div>
+      <span class="text-[10px] font-semibold text-slate-500 uppercase block">${totalBoxLabel}</span>
+      <div class="font-extrabold text-slate-800 text-xs mt-0.5">${curr} ${totalBoxVal.toLocaleString()}</div>
     </div>
     <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-100">
-      <span class="text-[10px] font-semibold text-emerald-700 uppercase block">Net Paid</span>
-      <div class="font-extrabold text-emerald-700 text-xs mt-0.5">${curr} ${netPaid.toLocaleString()}</div>
+      <span class="text-[10px] font-semibold text-emerald-700 uppercase block">${paidBoxLabel}</span>
+      <div class="font-extrabold text-emerald-700 text-xs mt-0.5">${curr} ${paidBoxVal.toLocaleString()}</div>
     </div>
     <div class="${netDue < 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-100'} p-2 rounded-xl border">
-      <span class="text-[10px] font-semibold ${netDue < 0 ? 'text-emerald-700' : 'text-rose-700'} uppercase block">${netDue < 0 ? 'Return Pending' : 'Pending Due'}</span>
+      <span class="text-[10px] font-semibold ${netDue < 0 ? 'text-emerald-700' : 'text-rose-700'} uppercase block">${netDue < 0 ? 'Return / Credit' : 'Pending Due'}</span>
       <div class="font-extrabold ${netDue < 0 ? 'text-emerald-700' : 'text-rose-700'} text-xs mt-0.5">${curr} ${Math.abs(netDue).toLocaleString()}</div>
     </div>
   `;
 
-  const dueOrder = netDue > 0
-    ? custOrders.find(o => o.type !== 'payable' && (Number(o.due) || 0) > 0)
-    : netDue < 0
-      ? custOrders.find(o => o.type === 'payable' && (Number(o.due) || 0) > 0)
-      : null;
   const collectBtn = document.getElementById('custDetailCollectBtn');
   if (collectBtn) {
-    if (dueOrder && netDue !== 0) {
+    if (netDue !== 0) {
       const isPayable = (netDue < 0);
       collectBtn.className = `px-3 py-1.5 ${isPayable ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'} text-white font-bold text-xs rounded-xl shadow-sm active:scale-95 transition`;
       collectBtn.textContent = isPayable ? 'Refund Due' : '+ Collect Due';
       collectBtn.onclick = () => {
+        reopenCustomerDetailId = cust.id;
         closeCustomerDetailModal();
-        window.openCollectModal(dueOrder.id);
+        window.openCustomerCollectModal(cust.name);
       };
     } else {
       collectBtn.classList.add('hidden');
@@ -1965,6 +2330,7 @@ window.selectCustomerForTransaction = function (customerId) {
   populateCustomerSelect(cust.id);
   document.getElementById('orderCustName').value = cust.name || '';
   document.getElementById('orderCustPhone').value = cust.phone || '';
+  if (window.updateOrderDuePreview) window.updateOrderDuePreview();
 };
 
 function upsertArticle(name) {
