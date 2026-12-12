@@ -1889,19 +1889,22 @@ window.openCustomerDetailModal = function (customerId) {
   // Collect all logs across this customer's records into one unified timeline
   const allLogs = [];
   custOrders.forEach(o => {
+    const isPayable = (o.type === 'payable');
     if (o.logs && o.logs.length > 0) {
       o.logs.forEach(l => {
         allLogs.push({
           timestamp: l.timestamp,
           action: l.action,
-          text: l.text
+          text: l.text,
+          isPayable
         });
       });
     } else {
       allLogs.push({
         timestamp: o.date,
         action: (Number(o.due) || 0) > 0 ? 'created' : 'cleared',
-        text: `Entry recorded — Total: ${curr} ${Number(o.total).toLocaleString()}, Paid: ${curr} ${Number(o.paid).toLocaleString()}`
+        text: `Entry recorded — Total: ${curr} ${Number(o.total).toLocaleString()}, Paid: ${curr} ${Number(o.paid).toLocaleString()}`,
+        isPayable
       });
     }
   });
@@ -1925,13 +1928,19 @@ window.openCustomerDetailModal = function (customerId) {
 
     allLogs.forEach((entry, idx) => {
       const style = badgeStyles[entry.action] || badgeStyles.edited;
+      const typeBadge = entry.isPayable
+        ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Return</span>'
+        : '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Buying</span>';
       const item = document.createElement('div');
       item.className = 'relative pl-6 pb-3 ' + (idx < allLogs.length - 1 ? 'border-l-2 border-slate-200 ml-2' : 'ml-2');
       item.innerHTML = `
         <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full ring-4 ring-white ${style.dot}"></span>
         <div class="bg-slate-50 border border-slate-100 rounded-xl p-2.5">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${style.cls}">${style.label}</span>
+            <div class="flex items-center gap-1.5">
+              ${typeBadge}
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${style.cls}">${style.label}</span>
+            </div>
             <span class="text-[11px] font-semibold text-slate-500">${escapeHtml(formatLogDateTime(entry.timestamp))}</span>
           </div>
           <p class="text-xs text-slate-700 font-medium leading-snug">${escapeHtml(entry.text)}</p>

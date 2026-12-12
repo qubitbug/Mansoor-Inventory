@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mansoor-shoes-v30';
+const CACHE_NAME = 'mansoor-shoes-v31';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
