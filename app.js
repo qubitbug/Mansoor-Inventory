@@ -1359,7 +1359,7 @@ function setupEventListeners() {
 
       const updatedAcct = getCustomerAccount(customerKey);
       const newNet = updatedAcct.netBalance;
-      const verb = isRefund ? 'Refunded' : 'Collected';
+      const verb = isRefund ? 'Refunded' : 'Received';
 
       if (logTargetOrder) {
         if (newNet === 0) {
@@ -1405,7 +1405,7 @@ function setupEventListeners() {
     });
 
     const isPayable = (order.type === 'payable');
-    const verb = isPayable ? 'Refunded' : 'Collected';
+    const verb = isPayable ? 'Refunded' : 'Received';
     const newNet = getCustomerAccount(order.custName).netBalance;
     if (newNet === 0) {
       addOrderLog(order, 'cleared', `${verb} ${curr} ${actualPay.toLocaleString()} (${method}) — Balance Cleared!`);
